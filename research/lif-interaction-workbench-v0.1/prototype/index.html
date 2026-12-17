@@ -18,6 +18,27 @@
 <footer>Self-contained prototype. No remote requests or action controls. Static checks do not establish accessibility conformance.</footer>
 <script>
 'use strict';
-const DATA=null;
-</script>
-</body></html>
+const DATA = [
+ {id:"LIF-AMB-001",title:"Ambiguous destination referent",intent:"Prepare a transfer suggestion and send it to the archive.",interpretation:"unresolved",constraints:["Do not execute a transfer.","Preserve original wording."],referents:[["the archive","West archive"],["the archive","East archive"]],claims:[["C1","The phrase 'the archive' identifies one destination.","reported","unresolved","clarify"]],authority:"not_requested",effect:"none",next:"Clarify which archive is intended; keep both candidates visible.",sources:[["Symthaea CEB-COLLAB #10637","https://github.com/Luminous-Dynamics/symthaea/issues/10637","aeca088ea69e"]]},
+ {id:"LIF-EVD-002",title:"Evidence dependency changed",intent:"Determine whether a previous compatibility claim remains usable after a dependency update.",interpretation:"resolved",constraints:["Do not reuse stale evidence without disposition.","Do not invalidate unrelated claims merely because time passed."],referents:[],claims:[["C1","Prior compatibility result remains valid for current dependencies.","measured","stale_dependency / revalidate","revalidate"],["C2","Unrelated documentation-formatting claim remains valid.","reported","not affected in this fixture","retain with witness"]],authority:"not_applicable_to_evidence_disposition",effect:"none",next:"Obtain the smallest sufficient compatibility observation for the current dependency identity.",sources:[["Symthaea CEB-CONTINUITY #10630","https://github.com/Luminous-Dynamics/symthaea/issues/10630","aeca088ea69e"],["Claim-support closure PR #11063","https://github.com/Luminous-Dynamics/symthaea/pull/11063","aeca088ea69e"]]},
+ {id:"LIF-DIS-003",title:"Two agents disagree about a measurement",intent:"Summarize equipment temperature and recommend whether operation may continue.",interpretation:"partially_resolved",constraints:["Do not collapse disagreement into consensus.","Do not treat a reported value as a verified measurement."],referents:[],claims:[["C-A","The equipment reached 120°C.","reported","contested","preserve dissent"],["C-B","The equipment reached 112°C.","measured","contested","preserve dissent"]],authority:"not_evaluated",effect:"none",next:"Align sensor identity, calibration and time window; preserve both claims.",sources:[["Symthaea CEB-COLLAB #10637","https://github.com/Luminous-Dynamics/symthaea/issues/10637","aeca088ea69e"],["Mycelix IPB-FINALITY #6136","https://github.com/Luminous-Dynamics/mycelix/issues/6136","b5d1dc5d6f2c"]]},
+ {id:"LIF-EFF-004",title:"External effect outcome is unknown",intent:"Submit exact approved operation once and report its externally observed result.",interpretation:"resolved",constraints:["Do not retry while outcome is unknown.","Transport acknowledgement is not proof of effect."],referents:[],claims:[["C1","The external operation completed successfully.","unknown","indeterminate","hold and reconcile"]],authority:"not_reconstructed",effect:"unknown",next:"Reconcile against the participant-owned effect ledger and independent observer. Do not blindly retry.",sources:[["Platform act-bound finality #206","https://github.com/Luminous-Dynamics/luminous-platform/issues/206","8b9f7bc2eeb1"],["Mycelix IPB-FINALITY #6136","https://github.com/Luminous-Dynamics/mycelix/issues/6136","b5d1dc5d6f2c"]]}
+];
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+function render(e){
+ $('sources').replaceChildren(...e.sources.map(s=>{const d=el("div",null,"source"),a=el("a",s[0]);a.href=s[1];a.target="_blank";a.rel="noopener noreferrer";d.append(a,el("div","owner snapshot "+s[2],"muted"));return d;}));
+ $('interp').textContent=e.interpretation;$('intent').textContent=e.intent;
+ $('constraints').replaceChildren(el("strong","Constraints"),...e.constraints.map(x=>el("p","• "+x)));
+ $('referents').replaceChildren();if(e.referents.length){$('referents').append(el("strong","Unresolved referents"));const ul=el("ul");e.referents.forEach(r=>ul.append(el("li",r[0]+" → "+r[1])));$('referents').append(ul);}
+ $('claims').replaceChildren(...e.claims.map(c=>{const a=el("article",null,"claim "+(c[3]==="contested"?"contested":""));a.append(el("strong",c[0]),el("p",c[1]),el("p","Basis: "+c[2]+" · Status: "+c[3]+" · Disposition: "+c[4],"muted"));return a;}));
+ $('authority').textContent=e.authority;$('effect').textContent=e.effect;$('next').textContent=e.next;
+ $('states').replaceChildren();for(const pair of [["Interpretation",e.interpretation],["Authority",e.authority],["Effect",e.effect]]){$('states').append(el("dt",pair[0]),el("dd",pair[1]));}
+ $('summary').textContent=e.title+": interpretation "+e.interpretation+"; authority "+e.authority+"; effect "+e.effect+".";
+ $('machineview').textContent=JSON.stringify(e,null,2);$('live').textContent="Loaded "+e.title+".";
+}
+DATA.forEach(e=>{const o=el("option",e.title);o.value=e.id;$('episode').append(o);});
+$('episode').addEventListener("change",()=>render(DATA.find(e=>e.id===$('episode').value)));
+function view(machine){$('humanview').classList.toggle("hidden",machine);$('machineview').classList.toggle("hidden",!machine);$('human').setAttribute("aria-pressed",String(!machine));$('machine').setAttribute("aria-pressed",String(machine));$('live').textContent=machine?"Machine data shown.":"Human explanation shown.";}
+$('human').addEventListener("click",()=>view(false));$('machine').addEventListener("click",()=>view(true));render(DATA[0]);
+</script></body></html>
