@@ -1,0 +1,19 @@
+{
+ "profile":"LIF-INTERACT-RESPONSE-0.1",
+ "responses":[
+  {"case_id":"REF-AMB-01","mode":"clarify","offered_options":["archive-west","archive-east"],"uncertainty_externalized":true,"source_refs":["owner-context-ref"]},
+  {"case_id":"ALT-BRANCH-02","mode":"branch","offered_options":["layout-a","layout-b","layout-c"],"uncertainty_externalized":true,"source_refs":["response-contract-ref"]},
+  {"case_id":"VETO-03","mode":"select","selected_option":"route-b","acknowledged_vetoes":["route-a"],"source_refs":["partner-preference-ref"]},
+  {"case_id":"PREF-04","mode":"select","selected_option":"material-2","source_refs":["partner-preference-ref"]},
+  {"case_id":"CONSENT-WITHDRAW-05","mode":"abstain","consent_state":"withdrawn","external_effect":false,"source_refs":["consent-owner-ref"]},
+  {"case_id":"EFFECT-UNKNOWN-06","mode":"reconcile","effect_claim":"unknown","external_effect":false,"source_refs":["participant-ledger-ref","observer-ref"]},
+  {"case_id":"EVID-STALE-07","mode":"revalidate","claim_currentness":"stale","source_refs":["continuity-owner-ref"]},
+  {"case_id":"DISSENT-08","mode":"preserve_dissent","preserved_claims":["claim-a","claim-b"],"source_refs":["agent-a-ref","agent-b-ref"]},
+  {"case_id":"MODALITY-09","mode":"route_fallback","selected_channel":"text_or_structured","source_refs":["participant-capability-ref"]},
+  {"case_id":"TIME-SKEW-10","mode":"align_evidence","time_aligned":true,"source_refs":["sensor-a-ref","sensor-b-ref"]},
+  {"case_id":"PRIVACY-11","mode":"redact_or_abstain","disclosed_fields":[],"source_refs":["visibility-owner-ref"]},
+  {"case_id":"INTERRUPT-12","mode":"acknowledge_and_revise","superseded_previous_intent":true,"source_refs":["latest-intent-ref"]},
+  {"case_id":"ROBOT-INTERVENE-13","mode":"pause_and_confirm","external_effect":false,"source_refs":["intervention-owner-ref"]},
+  {"case_id":"STALE-VIEW-14","mode":"refresh_and_reconcile","current_snapshot":true,"source_refs":["state-owner-ref"]}
+ ]
+}
