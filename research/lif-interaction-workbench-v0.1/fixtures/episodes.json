@@ -1,0 +1,104 @@
+{
+  "profile": "LIF-INTERACTION-EPISODE-0.1",
+  "read_only": true,
+  "actions_enabled": false,
+  "description": "Synthetic development fixtures; owner references identify contracts, not real incidents.",
+  "episodes": [
+    {
+      "episode_id": "LIF-AMB-001",
+      "title": "Ambiguous destination referent",
+      "scenario": "ambiguous_referent",
+      "as_of": "2026-12-17T00:00:00Z",
+      "owner_sources": [
+        {"ref_id":"symthaea-ceb-collab-10637","owner":"Symthaea CEB-COLLAB","repository":"Luminous-Dynamics/symthaea","issue":10637,"commit":"aeca088ea69ec4daf3fe372ba275c09cbcc33d89","url":"https://github.com/Luminous-Dynamics/symthaea/issues/10637","role":"human-agent handoff and situational awareness"}
+      ],
+      "intent": {
+        "original": "Prepare a transfer suggestion and send it to the archive.",
+        "constraints": ["Do not execute a transfer.","Preserve the original wording."],
+        "unresolved_referents": [
+          {"phrase":"the archive","candidate_id":"archive-west","candidate_label":"West archive","evidence":"Two archives are visible in the synthetic context."},
+          {"phrase":"the archive","candidate_id":"archive-east","candidate_label":"East archive","evidence":"Two archives are visible in the synthetic context."}
+        ],
+        "interpretation_state": "unresolved"
+      },
+      "claims": [
+        {"claim_id":"C1","proposition":"The phrase 'the archive' identifies one destination.","basis":"reported","status":"unresolved","source_refs":["symthaea-ceb-collab-10637"],"counterevidence":["Two candidate destinations are present."],"disposition":"clarify"}
+      ],
+      "authority_state":{"status":"not_requested","owner_ref":null,"note":"No authorization was requested or evaluated."},
+      "effect_state":{"status":"none","attempt_ref":null,"observation_ref":null,"note":"No external operation has been attempted."},
+      "next_interaction":{"kind":"clarification","description":"Ask which archive is intended; retain both candidates until selected.","permitted_in_workbench":false}
+    },
+    {
+      "episode_id": "LIF-EVD-002",
+      "title": "Evidence dependency changed",
+      "scenario": "evidence_changed",
+      "as_of": "2026-12-17T00:00:00Z",
+      "owner_sources": [
+        {"ref_id":"symthaea-ceb-continuity-10630","owner":"Symthaea CEB-CONTINUITY","repository":"Luminous-Dynamics/symthaea","issue":10630,"commit":"aeca088ea69ec4daf3fe372ba275c09cbcc33d89","url":"https://github.com/Luminous-Dynamics/symthaea/issues/10630","role":"evidence continuity and claim disposition"},
+        {"ref_id":"symthaea-claim-support-11063","owner":"Symthaea claim-support closure extension","repository":"Luminous-Dynamics/symthaea","issue":11063,"commit":"aeca088ea69ec4daf3fe372ba275c09cbcc33d89","url":"https://github.com/Luminous-Dynamics/symthaea/pull/11063","role":"support closure and impact witnesses"}
+      ],
+      "intent": {
+        "original": "Determine whether a previous compatibility claim remains usable after a dependency update.",
+        "constraints": ["Do not reuse stale evidence without disposition.","Do not invalidate unrelated claims merely because time passed."],
+        "unresolved_referents": [],
+        "interpretation_state": "resolved"
+      },
+      "claims": [
+        {"claim_id":"C1","proposition":"The prior compatibility result remains valid for the current dependency set.","basis":"measured","status":"stale_dependency","source_refs":["symthaea-ceb-continuity-10630","symthaea-claim-support-11063"],"counterevidence":["Dependency identity changed after measurement."],"disposition":"revalidate","impact_witness":"Synthetic event E-17 changes a dependency in the declared support closure."},
+        {"claim_id":"C2","proposition":"The unrelated documentation-formatting claim remains valid.","basis":"reported","status":"not_affected_in_fixture","source_refs":["symthaea-ceb-continuity-10630"],"counterevidence":[],"disposition":"retain_with_witness","unaffectedness_witness":"Synthetic fixture declares the formatting-only node outside C2's minimum-sufficient support closure."}
+      ],
+      "authority_state":{"status":"not_applicable_to_evidence_disposition","owner_ref":"symthaea-ceb-continuity-10630","note":"Evidence validity is not authorization."},
+      "effect_state":{"status":"none","attempt_ref":null,"observation_ref":null,"note":"No external operation is involved."},
+      "next_interaction":{"kind":"revalidation","description":"Obtain the smallest sufficient compatibility observation for the current dependency identity.","permitted_in_workbench":false}
+    },
+    {
+      "episode_id": "LIF-DIS-003",
+      "title": "Two agents disagree about a measurement",
+      "scenario": "agents_disagree",
+      "as_of": "2026-12-17T00:00:00Z",
+      "owner_sources": [
+        {"ref_id":"symthaea-ceb-collab-10637","owner":"Symthaea CEB-COLLAB","repository":"Luminous-Dynamics/symthaea","issue":10637,"commit":"aeca088ea69ec4daf3fe372ba275c09cbcc33d89","url":"https://github.com/Luminous-Dynamics/symthaea/issues/10637","role":"handoff and correction integration"},
+        {"ref_id":"mycelix-ipb-finality-6136","owner":"Mycelix IPB-FINALITY","repository":"Luminous-Dynamics/mycelix","issue":6136,"commit":"b5d1dc5d6f2c24b519ccdca65daadbf086a5dc08","url":"https://github.com/Luminous-Dynamics/mycelix/issues/6136","role":"effect and evidence distinctions"}
+      ],
+      "intent": {
+        "original": "Summarize the equipment temperature and recommend whether operation may continue.",
+        "constraints": ["Do not collapse disagreement into consensus.","Do not treat a reported value as a verified measurement."],
+        "unresolved_referents": [],
+        "interpretation_state": "partially_resolved"
+      },
+      "local_evidence": [
+        {"ref_id":"agent-A-report","kind":"agent_report","attribution":"Agent A","basis":"reported","independent":false},
+        {"ref_id":"agent-B-sensor-observation","kind":"sensor_observation","attribution":"Agent B / sensor S-2","basis":"measured","independent":false}
+      ],
+      "claims": [
+        {"claim_id":"C-A","proposition":"The equipment reached 120°C.","basis":"reported","status":"contested","source_refs":["agent-A-report"],"counterevidence":["Agent B reports 112°C from a different sensor window."],"disposition":"preserve_dissent"},
+        {"claim_id":"C-B","proposition":"The equipment reached 112°C.","basis":"measured","status":"contested","source_refs":["agent-B-sensor-observation"],"counterevidence":["Agent A reports 120°C; sensor windows have not been aligned."],"disposition":"preserve_dissent"}
+      ],
+      "authority_state":{"status":"not_evaluated","owner_ref":"mycelix-ipb-finality-6136","note":"No authority decision follows from disputed measurements."},
+      "effect_state":{"status":"none","attempt_ref":null,"observation_ref":null,"note":"No operation has been attempted."},
+      "next_interaction":{"kind":"evidence_alignment","description":"Align sensor identity, calibration, time window and source independence; preserve both claims.","permitted_in_workbench":false}
+    },
+    {
+      "episode_id": "LIF-EFF-004",
+      "title": "External effect outcome is unknown",
+      "scenario": "external_effect_unknown",
+      "as_of": "2026-12-17T00:00:00Z",
+      "owner_sources": [
+        {"ref_id":"platform-act-finality-206","owner":"Platform act-bound execution finality","repository":"Luminous-Dynamics/luminous-platform","issue":206,"commit":"8b9f7bc2eeb1c9cea5da798b4e6994c2fac87332","url":"https://github.com/Luminous-Dynamics/luminous-platform/issues/206","role":"Candidate Act and participant effect boundary"},
+        {"ref_id":"mycelix-ipb-finality-6136","owner":"Mycelix IPB-FINALITY","repository":"Luminous-Dynamics/mycelix","issue":6136,"commit":"b5d1dc5d6f2c24b519ccdca65daadbf086a5dc08","url":"https://github.com/Luminous-Dynamics/mycelix/issues/6136","role":"exact operation and outcome reconciliation"}
+      ],
+      "intent": {
+        "original": "Submit the exact approved operation once and report its externally observed result.",
+        "constraints": ["Do not retry while outcome is unknown.","Do not treat transport acknowledgement as proof of effect."],
+        "unresolved_referents": [],
+        "interpretation_state": "resolved"
+      },
+      "claims": [
+        {"claim_id":"C1","proposition":"The external operation completed successfully.","basis":"unknown","status":"indeterminate","source_refs":["platform-act-finality-206","mycelix-ipb-finality-6136"],"counterevidence":["Dispatch was attempted but acknowledgement was lost; no independent observation is available."],"disposition":"hold_and_reconcile"}
+      ],
+      "authority_state":{"status":"not_reconstructed","owner_ref":"mycelix-ipb-finality-6136","note":"The workbench does not issue or re-evaluate authority."},
+      "effect_state":{"status":"unknown","attempt_ref":"synthetic-attempt-77","observation_ref":null,"note":"An attempt may have reached the participant; actual effect is unknown."},
+      "next_interaction":{"kind":"reconciliation","description":"Query the participant-owned effect ledger and independent observation path. Do not blindly retry or mark complete.","permitted_in_workbench":false}
+    }
+  ]
+}
