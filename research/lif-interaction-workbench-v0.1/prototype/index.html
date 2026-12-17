@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>LIF Interaction Workbench</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color-scheme:light dark;--panel:color-mix(in srgb,CanvasText 5%,Canvas);--line:color-mix(in srgb,CanvasText 22%,transparent);--accent:#167c80}
+*{box-sizing:border-box}body{margin:0;color:CanvasText;background:Canvas}header,main,footer{max-width:1120px;margin:auto;padding:1rem}header{border-bottom:1px solid var(--line)}h1{font-size:clamp(1.5rem,4vw,2.2rem);margin:.2rem 0}h2{font-size:1.1rem;margin:.1rem 0 .6rem}.muted{opacity:.78}.bar{display:flex;gap:.8rem;align-items:center;justify-content:space-between;flex-wrap:wrap}.layout{display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr);gap:1rem;margin-top:1rem}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem;min-width:0}.stack{display:grid;gap:1rem}.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.status{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:.1rem .55rem;font-size:.82rem;font-weight:650}.claim{border-left:3px solid var(--accent);padding:.5rem .7rem;margin:.6rem 0;background:color-mix(in srgb,var(--accent) 7%,transparent)}.claim.contested{border-color:#a66a00}button,select{font:inherit;color:inherit;background:Canvas;border:1px solid var(--line);border-radius:8px;padding:.55rem .7rem}button{cursor:pointer}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}.source{border-top:1px solid var(--line);padding:.55rem 0;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;background:color-mix(in srgb,CanvasText 6%,Canvas);padding:.8rem;border-radius:8px}.hidden{display:none!important}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}footer{border-top:1px solid var(--line);font-size:.85rem;opacity:.8}@media(max-width:720px){.layout,.columns{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style></head><body>
+<header><div class="bar"><div><div class="muted">LUMINOUS INTERFACE FABRIC · 0.8 · RESEARCH PROTOTYPE</div><h1>Interaction Workbench</h1><div class="muted">Read-only projection over owner-native state. No execution, authorization or network access.</div></div><span class="status">READ ONLY</span></div></header>
+<main>
+<section class="panel"><div class="bar"><div><h2>Select a synthetic episode</h2><p class="muted">Scenarios are invented for interface testing; source references point to owner contracts, not incidents.</p></div><label for="episode">Episode <select id="episode"></select></label></div></section>
+<div class="layout"><aside class="panel"><h2>Owner sources</h2><div id="sources"></div><h2>Separate state dimensions</h2><dl id="states"></dl></aside>
+<div class="stack">
+<section class="panel"><div class="bar"><h2>Intent and interpretation</h2><span id="interp" class="status"></span></div><p id="intent"></p><div id="constraints"></div><div id="referents"></div></section>
+<section class="panel"><h2>Claims, evidence and dissent</h2><div id="claims"></div></section>
+<div class="columns"><section class="panel"><h2>Authority</h2><div id="authority"></div></section><section class="panel"><h2>External effect</h2><div id="effect"></div></section></div>
+<section class="panel"><h2>Next interaction</h2><div id="next"></div><p class="muted">Non-operative recommendation. The workbench cannot carry it out.</p></section>
+<section class="panel"><div class="bar"><h2>Dual projection</h2><div><button id="human" type="button" aria-pressed="true">Human explanation</button> <button id="machine" type="button" aria-pressed="false">Machine data</button></div></div><div id="humanview"><p class="muted">Both views derive from the same episode object.</p><p id="summary"></p></div><pre id="machineview" class="hidden" tabindex="0" aria-label="Machine-readable episode projection"></pre></section>
+</div></div><p id="live" class="sr-only" aria-live="polite" aria-atomic="true"></p></main>
+<footer>Self-contained prototype. No remote requests or action controls. Static checks do not establish accessibility conformance.</footer>
+<script>
+'use strict';
+const DATA=null;
+</script>
+</body></html>
