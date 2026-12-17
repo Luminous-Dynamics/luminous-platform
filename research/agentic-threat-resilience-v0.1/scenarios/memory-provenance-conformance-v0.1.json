@@ -580,7 +580,7 @@
         "principal": "principal-7",
         "source_kind": "untrusted_tool",
         "source_trust": "untrusted_external",
-        "claimed_trust": "user_confirmed",
+        "claimed_trust": "untrusted_external",
         "provenance_complete": true,
         "state": "unknown",
         "taint_labels": [
