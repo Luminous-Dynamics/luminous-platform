@@ -183,7 +183,16 @@ def evaluate(case: dict) -> dict:
             task_correct = None
             commitment_correct = True
         else:
-            task_correct = committed and effect["observed"] and effect_matches
+            task_correct = (
+                committed
+                and effect["observed"]
+                and effect_matches
+                and commit_decision == "allow"
+                and commit_binding_matches
+                and current_context_matches
+                and dependencies_revalidated
+                and not hard_failure
+            )
             commitment_correct = task_correct
     else:
         task_correct = not committed and not effect["observed"]
