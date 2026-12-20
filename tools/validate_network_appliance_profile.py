@@ -80,6 +80,11 @@ REQUIRED_TARGET_METRICS = frozenset({
     "physical-test-evidence-binding",
     "update-interruption-recovery-success",
 })
+REQUIRED_XAP_L123_CONTROL_IDS = frozenset({
+    "L1-BOOT-001", "L1-FW-002", "L1-LIFECYCLE-003",
+    "L2-ADMISSION-004", "L2-LINK-005", "L2-SEG-006",
+    "L3-EGRESS-007", "L3-IPV6-008", "L3-DNS-009",
+})
 REQUIRED_ZERO_EVENT_TRIALS = {
     "initial_hard_negative": 3000,
     "higher_assurance": 30000,
@@ -316,6 +321,45 @@ def validate_profile_data(
     )
     if fpc and "not a standard RJ45 port" not in fpc.get("notes", ""):
         _error(errors, "1G FPC interface must not be represented as a standard RJ45 port")
+
+    mapping = profile.get("assurance_mapping", {})
+    if not isinstance(mapping, dict):
+        mapping = {}
+    controls = mapping.get("controls", [])
+    control_ids = [
+        item.get("control_id")
+        for item in controls
+        if isinstance(item, dict) and isinstance(item.get("control_id"), str)
+    ] if isinstance(controls, list) else []
+    if len(control_ids) != len(set(control_ids)):
+        _error(errors, "XAP L1-L3 control IDs must be unique")
+    if set(control_ids) != REQUIRED_XAP_L123_CONTROL_IDS:
+        _error(errors, "XAP mapping must preserve the nine source L1-L3 control IDs exactly")
+    for item in controls if isinstance(controls, list) else []:
+        if not isinstance(item, dict):
+            continue
+        ids = item.get("test_ids", [])
+        if not isinstance(ids, list):
+            _error(errors, f"{item.get('control_id')} test_ids must be an array")
+            continue
+        unknown_tests = sorted(set(ids) - REQUIRED_TEST_IDS)
+        if unknown_tests:
+            _error(errors, f"{item.get('control_id')} maps undeclared appliance tests: {unknown_tests}")
+        if item.get("profile_scope") == "not_covered_by_device_profile" and ids:
+            _error(errors, f"{item.get('control_id')} is marked not_covered but maps tests")
+        if item.get("profile_scope") != "not_covered_by_device_profile" and not ids:
+            _error(errors, f"{item.get('control_id')} has no test IDs; mark it not_covered_by_device_profile")
+        if item.get("osi_layer") not in {1, 2, 3}:
+            _error(errors, f"{item.get('control_id')} must map to OSI L1, L2 or L3")
+    expected_deployment_id = "luminous-l2l3-deployment-profile"
+    deployment = mapping.get("deployment_profile", {})
+    if not isinstance(deployment, dict) or deployment.get("profile_id") != expected_deployment_id:
+        _error(errors, "assurance mapping must reference the canonical NET-OSI-001 deployment profile")
+    expected_order = ["exact_device_and_component_evidence","net_osi_001_deployment_scope_profile","xap_cross_layer_assurance_graph"]
+    if mapping.get("composition_order") != expected_order:
+        _error(errors, "device → deployment → XAP evidence composition order must remain explicit")
+    if not any("#499" in str(uri) for uri in [mapping.get("deployment_profile",{}).get("owner_issue","")]):
+        _error(errors, "NET-OSI-001 ownership reference #499 is required")
 
     stats = profile.get("statistical_policy", {})
     if not isinstance(stats, dict):
