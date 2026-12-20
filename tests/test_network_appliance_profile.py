@@ -356,6 +356,30 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         test["execution"] = "software_only"
         self.assertTrue(any("must remain physical_required" in item for item in self.validate(profile)))
 
+    def test_first_boot_shared_credentials_test_is_mandatory(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        suite = next(x for x in profile["suites"] if x["suite_id"] == "identity-source")
+        suite["tests"] = [x for x in suite["tests"] if x["test_id"] != "management-first-boot-credential"]
+        self.assertTrue(any("test ID set differs" in item for item in self.validate(profile)))
+
+    def test_first_boot_credential_target_cannot_be_weakened(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        target = next(x for x in profile["proposed_targets"] if x["metric"] == "first-boot-shared-credential-exposure")
+        target["target"] = 1
+        self.assertTrue(any("must retain a zero-event target" in item for item in self.validate(profile)))
+
+    def test_overlay_segment_boundary_is_physical_and_bidirectional(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        test = next(t for suite in profile["suites"] for t in suite["tests"] if t["test_id"] == "routing-overlay-segment-boundary")
+        test["acceptance"] = "Only verify one direction from LAN to WAN."
+        self.assertTrue(any("must exercise Guest, IoT, management and bidirectional" in item for item in self.validate(profile)))
+
+    def test_overlay_unauthorized_flow_target_cannot_be_weakened(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        target = next(x for x in profile["proposed_targets"] if x["metric"] == "overlay-segment-unauthorized-flows")
+        target["target"] = 1
+        self.assertTrue(any("must retain a zero-event target" in item for item in self.validate(profile)))
+
     def test_assurance_oracle_inventory_requires_exact_six_ids(self) -> None:
         profile = copy.deepcopy(self.profile)
         profile["assurance_oracles"][0]["oracle_id"] = "invented-oracle"
