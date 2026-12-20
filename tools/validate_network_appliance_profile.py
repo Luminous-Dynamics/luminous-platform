@@ -80,6 +80,14 @@ REQUIRED_TARGET_METRICS = frozenset({
     "physical-test-evidence-binding",
     "update-interruption-recovery-success",
 })
+REQUIRED_ORACLE_IDS = frozenset({
+    "static-config-model",
+    "emulated-topology",
+    "runtime-read-only-observation",
+    "management-protocol-state",
+    "physical-wire-witness",
+    "component-assurance-verifier",
+})
 REQUIRED_XAP_L123_CONTROL_IDS = frozenset({
     "L1-BOOT-001", "L1-FW-002", "L1-LIFECYCLE-003",
     "L2-ADMISSION-004", "L2-LINK-005", "L2-SEG-006",
@@ -321,6 +329,41 @@ def validate_profile_data(
     )
     if fpc and "not a standard RJ45 port" not in fpc.get("notes", ""):
         _error(errors, "1G FPC interface must not be represented as a standard RJ45 port")
+
+    oracle_items = profile.get("assurance_oracles", [])
+    oracle_items = oracle_items if isinstance(oracle_items, list) else []
+    oracle_ids = [
+        item.get("oracle_id")
+        for item in oracle_items
+        if isinstance(item, dict) and isinstance(item.get("oracle_id"), str)
+    ]
+    if len(oracle_ids) != len(set(oracle_ids)):
+        _error(errors, "assurance oracle IDs must be unique")
+    if set(oracle_ids) != REQUIRED_ORACLE_IDS:
+        _error(errors, "assurance oracle inventory must preserve the six declared oracle IDs")
+    oracle_map = {
+        item.get("oracle_id"): item
+        for item in oracle_items
+        if isinstance(item, dict) and isinstance(item.get("oracle_id"), str)
+    }
+    static_oracle = oracle_map.get("static-config-model", {})
+    if isinstance(static_oracle, dict):
+        if "physical_forwarding_pass" not in static_oracle.get("prohibited_claims", []):
+            _error(errors, "static configuration analysis must not claim physical forwarding")
+        if not any("OpenWrt" in str(item) and "DSA" in str(item) for item in static_oracle.get("limitations", [])):
+            _error(errors, "static model must disclose OpenWrt/DSA parser limitations")
+    emulated_oracle = oracle_map.get("emulated-topology", {})
+    if isinstance(emulated_oracle, dict) and (
+        emulated_oracle.get("evidence_class") != "emulated"
+        or emulated_oracle.get("state") != "planned_not_integrated"
+    ):
+        _error(errors, "Containerlab/FRR oracle must remain emulated and not integrated")
+    physical_oracle = oracle_map.get("physical-wire-witness", {})
+    if isinstance(physical_oracle, dict) and physical_oracle.get("state") != "required_for_physical_network_claims":
+        _error(errors, "physical wire witness must remain required for physical network claims")
+    component_oracle = oracle_map.get("component-assurance-verifier", {})
+    if isinstance(component_oracle, dict) and component_oracle.get("state") != "required_for_device_assurance_claims":
+        _error(errors, "component appraisal must remain required for device assurance claims")
 
     mapping = profile.get("assurance_mapping", {})
     if not isinstance(mapping, dict):
