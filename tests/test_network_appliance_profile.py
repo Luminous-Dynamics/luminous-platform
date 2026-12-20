@@ -108,6 +108,28 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         profile["line_rate_reference"].pop()
         self.assertTrue(any("cover all 12" in item for item in self.validate(profile)))
 
+    def test_component_ids_must_be_unique(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["trust_inventory"][1]["component_id"] = profile["trust_inventory"][0]["component_id"]
+        self.assertTrue(any("component IDs must be unique" in item for item in self.validate(profile)))
+
+    def test_all_behavior_changing_components_must_be_present(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["trust_inventory"] = profile["trust_inventory"][:-1]
+        self.assertTrue(any("11-component contract" in item for item in self.validate(profile)))
+
+    def test_component_cannot_claim_measured_without_digest(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["trust_inventory"][0]["coverage"] = "measured"
+        profile["trust_inventory"][0]["measurement_status"] = "measured"
+        self.assertTrue(any("cannot claim measured" in item for item in self.validate(profile)))
+
+    def test_switch_firmware_cannot_be_promoted_from_vendor_documented(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        switch = next(x for x in profile["trust_inventory"] if x["component_id"] == "mxl862xx-switch-fw")
+        switch["coverage"] = "authenticated_not_measured"
+        self.assertTrue(any("MxL862xx must not be promoted" in item for item in self.validate(profile)))
+
     def test_qinq_negative_control_cannot_be_removed(self) -> None:
         profile = copy.deepcopy(self.profile)
         for suite in profile["suites"]:
