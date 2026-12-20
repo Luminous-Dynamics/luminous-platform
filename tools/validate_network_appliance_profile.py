@@ -74,6 +74,11 @@ REQUIRED_SUITE_IDS = frozenset({
     "routing-security",
     "performance-energy",
 })
+REQUIRED_TARGET_METRICS = frozenset({
+    "component-inventory-declaration-completeness",
+    "physical-test-evidence-binding",
+    "update-interruption-recovery-success",
+})
 REQUIRED_COMPONENT_IDS = frozenset({
     "soc-bootrom",
     "bl2-preloader",
@@ -305,6 +310,19 @@ def validate_profile_data(
     )
     if fpc and "not a standard RJ45 port" not in fpc.get("notes", ""):
         _error(errors, "1G FPC interface must not be represented as a standard RJ45 port")
+
+    targets_raw = profile.get("proposed_targets", [])
+    targets = targets_raw if isinstance(targets_raw, list) else []
+    target_metrics = [
+        item.get("metric")
+        for item in targets
+        if isinstance(item, dict) and isinstance(item.get("metric"), str)
+    ]
+    if len(target_metrics) != len(set(target_metrics)):
+        _error(errors, "benchmark target metric IDs must be unique")
+    if not REQUIRED_TARGET_METRICS.issubset(set(target_metrics)):
+        missing_metrics = sorted(REQUIRED_TARGET_METRICS - set(target_metrics))
+        _error(errors, f"benchmark target contract is missing: {missing_metrics}")
 
     inventory_raw = profile.get("trust_inventory", [])
     inventory = inventory_raw if isinstance(inventory_raw, list) else []
