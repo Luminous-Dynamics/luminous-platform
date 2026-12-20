@@ -1531,12 +1531,12 @@
       },
       "release_lock": {
         "path": "RELEASE-INPUTS.lock.json",
-        "sha256": "49561d996359ec47527ef6e8520b09e944bae731",
         "generated_at": "2026-11-23T17:17:36+10:00",
         "downloads_lock_sha256": "e031891920847ff7af08f44996343f6e62f2aab77ca3c4875d768d9e26a3d664",
         "pinned_feed_count": 5,
         "source_delivery_record_present": false,
-        "original_firmware_input_lock_present_in_public_checkout": false
+        "original_firmware_input_lock_present_in_public_checkout": false,
+        "git_blob_sha1": "49561d996359ec47527ef6e8520b09e944bae731"
       },
       "feeds": [
         {
