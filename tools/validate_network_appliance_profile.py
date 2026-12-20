@@ -385,10 +385,24 @@ def validate_profile_data(
     baseline_ids = [item.get("baseline_id") for item in software_baselines if isinstance(item, dict) and isinstance(item.get("baseline_id"), str)]
     if len(baseline_ids) != len(set(baseline_ids)):
         _error(errors, "software baseline IDs must be unique")
-    expected_baseline_ids = {"openwrt-upstream-base-v25.12.6", "bpirouteros-v1.6.1"}
+    expected_baseline_ids = {"openwrt-upstream-base-v25.12.6", "bpirouteros-v1.6.1", "openwrt-main-development-snapshot-2026-12-20"}
     if set(baseline_ids) != expected_baseline_ids:
         _error(errors, "software baseline inventory must include exact upstream OpenWrt and BpiRouterOS v1.6.1 baselines")
     baseline_map = {item.get("baseline_id"): item for item in software_baselines if isinstance(item, dict) and isinstance(item.get("baseline_id"), str)}
+    main_snapshot = baseline_map.get("openwrt-main-development-snapshot-2026-12-20", {})
+    if isinstance(main_snapshot, dict):
+        if main_snapshot.get("source_revision") != "cd4969f6e6867d1fe743af8c5cae6cf124bec559":
+            _error(errors, "OpenWrt main snapshot must remain pinned to the reviewed current-main source revision")
+        if main_snapshot.get("role") != "upstream_os_development_snapshot":
+            _error(errors, "current OpenWrt main snapshot must remain distinct from a release baseline")
+        if main_snapshot.get("admissible_for_software_comparison") is not True or main_snapshot.get("admissible_for_physical_qualification") is not False:
+            _error(errors, "current OpenWrt main snapshot is software-source evidence only")
+        main_limitations = main_snapshot.get("documented_product_limitations", [])
+        if not any("DO NOT SUBMIT" in str(item) and "mainline Linux" in str(item) for item in main_limitations):
+            _error(errors, "current OpenWrt main baseline must disclose MxL pending/backport claim ceiling")
+        coverage = main_snapshot.get("test_coverage", {})
+        if not isinstance(coverage, dict) or coverage.get("physical_board_acceptance") != "not_reported_in_this_profile":
+            _error(errors, "current OpenWrt main source snapshot must not imply physical board acceptance")
     vendor = baseline_map.get("bpirouteros-v1.6.1", {})
     if isinstance(vendor, dict):
         if vendor.get("source_revision") != "f6efe3b5a4f5df68327fc59a16639f527d349518" or vendor.get("release") != "v1.6.1":
