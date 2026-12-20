@@ -201,7 +201,17 @@ Optimize cost per active household/site with a declared service level, not only 
 - **Luminous Platform:** named hardware/deployment profile, hardware register and operator workflow.
 - **Community hardware receipt:** evidence format for exact subject, campaign, runner, environment, results, artifacts and limitations.
 - **Firmware assurance:** claim graph for artifact integrity, signature, authorization, compatibility, revocation, freshness, anti-rollback, effect and recovery.
-- **LNF:** connectivity, WAN link selection, fairness, multi-path scheduling and local-first service continuity. Do not duplicate its transport or queue models in the appliance profile.
+- **LNF:** reuse the architecture and existing workload/evaluator work rather than cloning transport or queue models:
+  - [PR #207](https://github.com/Luminous-Dynamics/luminous-platform/pull/207) owns the cross-project architecture and evidence boundaries.
+  - [PR #208](https://github.com/Luminous-Dynamics/luminous-platform/pull/208) owns the end-to-end run manifest and joins broker, gateway failover, local continuity and DTN evidence.
+  - [PR #211](https://github.com/Luminous-Dynamics/luminous-platform/pull/211) owns the deterministic multipath scheduling model and comparator strategies; it is not a live kernel scheduler.
+  - [Issue #212](https://github.com/Luminous-Dynamics/luminous-platform/issues/212) owns isolated real Linux MPTCP subflow qualification; its veth/netem tests are software-lab evidence, not physical radio/carrier claims.
+  - [PR #215](https://github.com/Luminous-Dynamics/luminous-platform/pull/215) owns tenant-first weighted max-min fairness; [PR #216](https://github.com/Luminous-Dynamics/luminous-platform/pull/216) owns the read-only CAKE/fq_codel qdisc plan.
+  - [Issue #222](https://github.com/Luminous-Dynamics/luminous-platform/issues/222) owns the paired MPTCP/TCP coexistence and do-no-harm evaluator.
+  - [Issue #231](https://github.com/Luminous-Dynamics/luminous-platform/issues/231) owns DualQ L4S/Classic coexistence. It is an optional later profile and only valid with an exact scalable sender, ECT(1), CE feedback and a supported qdisc.
+  - [Symthaea #4834](https://github.com/Luminous-Dynamics/symthaea/issues/4834) owns Containerlab/FRR emulation. It can test control-plane semantics and route convergence, not physical switch/PHY behavior, RF, power, thermal or boot claims.
+- **Appliance profile boundary:** this profile owns the exact physical gateway subject, link/port map, switch/PHY/firmware tuple, DSA/VLAN correctness, routing/packet observations, queue implementation on the DUT, thermal/power and physical recovery. LNF owns multipath policy, scheduler models, tenant fairness, queue-management models and end-to-end task semantics. LNF run manifests should reference this profile by immutable bytes digest; the appliance profile should not fork LNF's model or receipt schemas.
+- **Composed experiment rule:** a veth/Containerlab result is emulated evidence; a BPI port/TAP result is physical evidence. They may share scenario identifiers and compare hypotheses, but they cannot be merged into one evidence class or allow one to promote the other.
 - **Nixward:** canonical host transaction and recovery boundary for supported NixOS nodes; no generic arbitrary router flasher.
 - **Sovereign Ops:** operator approval and workflow, not a second privileged executor.
 - **Symthaea:** advisory diagnostics only.
