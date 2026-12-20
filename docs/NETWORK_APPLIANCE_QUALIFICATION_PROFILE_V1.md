@@ -224,6 +224,16 @@ For BPI-R4 Pro 8X specifically:
 
 The machine-readable assurance-oracle inventory binds each candidate oracle to its evidence class, prerequisites, limitations and forbidden claim promotions.
 
+### Independent Pro 8X performance observation: baseline only
+
+A May 18, 2026 hands-on review used a vendor image explicitly named for the BPI-R4 Pro 8X. It reports 2.5G-port iperf3 results around 2.3 Gbps send / 2.2 Gbps receive, and 10G copper/fibre results around 9.2 Gbps send / 5.0 Gbps receive with apparent flapping. The same setup reports approximately 11 W idle / 13 W loaded and SoC temperature below 55 °C under stress-ng/passive cooling.
+
+These numbers are **not a formal benchmark**: the reviewer calls the iperf3 test “hardly scientific”; the article does not fully specify NIC/server hardware, exact per-port aggregation, MTU, stream count, FEC/PCS, link negotiation, duration, repeated-run variance, power-meter calibration or ambient temperature. It used a vendor demo image that the reviewer explicitly would not run in production. It predates later upstream support/cleanup. The figures must not be compared directly with Netgate, FortiGate or MikroTik vendor results.
+
+The useful engineering signal is the reported directional asymmetry and instability on the 10G paths. The profile now includes a separate physical test that exercises each SFP+/RJ45 combo member independently, captures negotiated speed/FEC/PCS and link counters, runs bidirectional traffic for at least ten minutes, and fails on any unplanned link flap. The reported power/thermal figures are only sanity-check context; they are not acceptance results.
+
+Source: [Interfacing Linux, May 18 2026](https://interfacinglinux.com/2026/05/18/banana-pi-r4-pro-build-guide-and-setup-ft-forbidden-openwrt/).
+
 ### Statistical confidence and repeatability
 
 The proposed false-accept/false-reject gates are empirical campaign targets, not security guarantees. For zero observed events in (n) independent Bernoulli trials, the exact one-sided 95% upper confidence bound is:
