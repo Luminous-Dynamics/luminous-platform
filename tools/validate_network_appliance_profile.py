@@ -80,6 +80,11 @@ REQUIRED_TARGET_METRICS = frozenset({
     "physical-test-evidence-binding",
     "update-interruption-recovery-success",
 })
+REQUIRED_ZERO_EVENT_TRIALS = {
+    "initial_hard_negative": 3000,
+    "higher_assurance": 30000,
+    "high_assurance_research": 300000,
+}
 REQUIRED_COMPONENT_IDS = frozenset({
     "soc-bootrom",
     "bl2-preloader",
@@ -311,6 +316,46 @@ def validate_profile_data(
     )
     if fpc and "not a standard RJ45 port" not in fpc.get("notes", ""):
         _error(errors, "1G FPC interface must not be represented as a standard RJ45 port")
+
+    stats = profile.get("statistical_policy", {})
+    if not isinstance(stats, dict):
+        stats = {}
+    if stats.get("confidence_level") != 0.95:
+        _error(errors, "statistical policy must preserve one-sided 95% confidence")
+    zero_policy = stats.get("zero_event_bound", {})
+    if not isinstance(zero_policy, dict) or zero_policy.get("method") != "one_sided_exact_binomial_clopper_pearson":
+        _error(errors, "zero-event confidence method must remain exact one-sided binomial")
+    campaigns = zero_policy.get("campaigns", []) if isinstance(zero_policy, dict) else []
+    campaign_map = {
+        item.get("name"): item
+        for item in campaigns if isinstance(item, dict) and isinstance(item.get("name"), str)
+    }
+    for name, minimum in REQUIRED_ZERO_EVENT_TRIALS.items():
+        item = campaign_map.get(name)
+        if not isinstance(item, dict) or item.get("trials") != minimum or item.get("maximum_false_accepts") != 0:
+            _error(errors, f"statistical zero-event campaign {name} must retain {minimum} trials and zero allowed false accepts")
+        elif item.get("one_sided_upper_bound_fraction", 1) >= 0.001 * (3000 / minimum):
+            _error(errors, f"statistical zero-event campaign {name} has an overstated confidence bound")
+    positive = stats.get("positive_control_policy", {})
+    if not isinstance(positive, dict) or positive.get("minimum_trials", 0) < 300:
+        _error(errors, "positive-control policy must retain at least 300 legitimate cases")
+    if not isinstance(positive, dict) or positive.get("zero_rejection_upper_bound_at_300", 1) >= 0.01:
+        _error(errors, "positive-control 0/300 upper bound must be below 1%")
+    performance = stats.get("performance_repeatability", {})
+    if not isinstance(performance, dict):
+        performance = {}
+    if performance.get("minimum_independent_repetitions", 0) < 5:
+        _error(errors, "performance tests require at least five independent repetitions")
+    if performance.get("minimum_latency_observations_for_p99_9", 0) < 1_000_000:
+        _error(errors, "p99.9 requires at least one million raw latency observations")
+    if performance.get("do_not_average_percentile_values") is not True:
+        _error(errors, "per-run percentile values must not be averaged")
+    packet_loss = stats.get("packet_loss_policy", {})
+    if not isinstance(packet_loss, dict) or packet_loss.get("report_zero_loss_as_observed_zero_not_absolute_zero") is not True:
+        _error(errors, "packet loss claims must distinguish observed zero from absolute zero")
+    vlan_policy = stats.get("vlan_negative_policy", {})
+    if not isinstance(vlan_policy, dict) or vlan_policy.get("require_attempt_count_per_case") is not True or vlan_policy.get("require_wire_observer") is not True:
+        _error(errors, "VLAN negative controls require per-case denominators and wire observation")
 
     targets_raw = profile.get("proposed_targets", [])
     targets = targets_raw if isinstance(targets_raw, list) else []
