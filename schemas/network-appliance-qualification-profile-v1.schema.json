@@ -1287,7 +1287,7 @@
         "properties": {
           "baseline_id": {
             "type": "string",
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9.]+)*$"
           },
           "role": {
             "type": "string",
@@ -1353,7 +1353,7 @@
                   "downloads_lock_sha256",
                   "pinned_feed_count",
                   "source_delivery_record_present",
-                  "original_firmware_input_lock_present"
+                  "original_firmware_input_lock_present_in_public_checkout"
                 ],
                 "properties": {
                   "path": {
@@ -1378,7 +1378,7 @@
                   "source_delivery_record_present": {
                     "type": "boolean"
                   },
-                  "original_firmware_input_lock_present": {
+                  "original_firmware_input_lock_present_in_public_checkout": {
                     "type": "boolean"
                   }
                 }
