@@ -28,6 +28,7 @@ class QualificationRunnerContractTests(unittest.TestCase):
             "expected_failures": 0,
             "unexpected_successes": 0,
             "discovery_errors": 0,
+            "failure_fingerprints": [],
         }
         summary.update(overrides)
         return summary
@@ -45,6 +46,7 @@ class QualificationRunnerContractTests(unittest.TestCase):
                 "expected_failures": 0,
                 "unexpected_successes": 0,
                 "discovery_errors": 0,
+                "failure_fingerprints": [],
             }
             qualification._write_worker_summary(path, summary)
             output = path.read_text(encoding="utf-8")
@@ -1125,6 +1127,52 @@ class QualificationRunnerContractTests(unittest.TestCase):
                     ),
                     ["SUMMARY_COUNTER_INVALID"],
                 )
+
+    def test_worker_summary_contract_accepts_only_sorted_sha256_failure_fingerprints(self) -> None:
+        fingerprint = "a" * 64
+        failed = self._worker_summary(
+            state="failed",
+            failures=1,
+            failure_fingerprints=[fingerprint],
+        )
+        self.assertEqual(
+            qualification.worker_summary_errors(
+                failed, "test_vendor_endpoint_qualification_runner.py", 1
+            ),
+            [],
+        )
+        for malformed in (
+            ["A" * 64],
+            ["a" * 63],
+            ["x" * 64],
+            [fingerprint, fingerprint],
+            ["b" * 64, "a" * 64],
+        ):
+            with self.subTest(malformed=malformed):
+                candidate = self._worker_summary(
+                    state="failed",
+                    failures=1,
+                    failure_fingerprints=malformed,
+                )
+                self.assertEqual(
+                    qualification.worker_summary_errors(
+                        candidate, "test_vendor_endpoint_qualification_runner.py", 1
+                    ),
+                    ["FAILURE_FINGERPRINTS_INVALID"],
+                )
+
+    def test_worker_summary_fingerprint_count_matches_test_failures(self) -> None:
+        candidate = self._worker_summary(
+            state="failed",
+            failures=1,
+            failure_fingerprints=[],
+        )
+        self.assertEqual(
+            qualification.worker_summary_errors(
+                candidate, "test_vendor_endpoint_qualification_runner.py", 1
+            ),
+            ["FAILURE_FINGERPRINT_COUNT_MISMATCH"],
+        )
 
     def test_worker_summary_contract_rejects_state_exit_mismatch(self) -> None:
         self.assertEqual(
