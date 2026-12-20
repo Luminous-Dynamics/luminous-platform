@@ -1127,5 +1127,177 @@
       "A control with no mapped device test remains explicitly external or uncovered; do not infer pass from adjacent tests.",
       "No automatic promotion from device profile to deployment profile or XAP assurance claim."
     ]
-  }
+  },
+  "assurance_oracles": [
+    {
+      "oracle_id": "static-config-model",
+      "state": "planned_not_integrated",
+      "kind": "static_configuration_analysis",
+      "candidate_tools": [
+        "Batfish / PyBatfish"
+      ],
+      "evidence_class": "static_checked",
+      "claim_scope": "Supported vendor configuration models, ACL/filter semantics, route/reachability, failure scenarios and planned-change comparison.",
+      "required_inputs": [
+        "Exact running or candidate config snapshot",
+        "Parser/vendor support declaration",
+        "External BGP/LLDP/topology inputs where needed",
+        "Snapshot digest and Batfish version"
+      ],
+      "limitations": [
+        "Only configurations and semantics supported by the parser/model are covered.",
+        "Does not prove OpenWrt/DSA/ASIC behavior unless the exact config translation is supported and validated.",
+        "Does not observe emitted packets, physical ports, PHY/SFP, radio, power, thermal or secure boot."
+      ],
+      "prohibited_claims": [
+        "physical_forwarding_pass",
+        "switch_asic_vlan_enforcement_pass",
+        "secure_boot_or_firmware_attestation_pass"
+      ]
+    },
+    {
+      "oracle_id": "emulated-topology",
+      "state": "planned_not_integrated",
+      "kind": "network_emulation",
+      "candidate_tools": [
+        "Containerlab",
+        "FRRouting",
+        "Linux network namespaces",
+        "netem"
+      ],
+      "evidence_class": "emulated",
+      "claim_scope": "Reproducible routing/control-plane semantics, convergence, topology changes, path failures, protocol interoperability and selected traffic behavior in emulated nodes.",
+      "required_inputs": [
+        "Topology/config digest",
+        "Container/runtime image digests",
+        "FRR/kernel versions",
+        "Seeded fault schedule",
+        "Independent expected-result oracle"
+      ],
+      "limitations": [
+        "Container/veth/FRR behavior is emulated and does not prove the target board's ASIC, PHY, RF, DMA, power, thermal or boot behavior.",
+        "Emulated vendor NOS images may have licensing and feature constraints."
+      ],
+      "prohibited_claims": [
+        "physical_vlan_or_qinq_pass",
+        "physical_performance_or_energy_pass",
+        "physical_secure_boot_pass"
+      ]
+    },
+    {
+      "oracle_id": "runtime-read-only-observation",
+      "state": "planned_not_integrated",
+      "kind": "read_only_operational_observation",
+      "candidate_tools": [
+        "SuzieQ",
+        "OpenConfig gNMI Get/Subscribe",
+        "vendor read-only APIs"
+      ],
+      "evidence_class": "field_observed_or_bench_observed",
+      "claim_scope": "Observed interface/link/route/ARP/ND/BGP/LLDP/counter/configuration state where the exact platform adapter supports the field.",
+      "required_inputs": [
+        "Exact target identity and adapter version",
+        "Credential/role and read-only permission proof",
+        "Collection timestamp and freshness window",
+        "Source response digest and parser version"
+      ],
+      "limitations": [
+        "Observation may be stale, partial, cached or returned by a compromised/untrusted agent/API.",
+        "Does not by itself establish actual wire packet behavior or complete inventory.",
+        "SuzieQ platform support is vendor/platform-specific; no support is inferred for BPI-R4 Pro 8X or OpenWrt without an adapter test."
+      ],
+      "prohibited_claims": [
+        "independent_wire_witness",
+        "complete_inventory_without_coverage_evidence",
+        "mutation_authority"
+      ]
+    },
+    {
+      "oracle_id": "management-protocol-state",
+      "state": "planned_not_integrated",
+      "kind": "standardized_management_observation",
+      "candidate_tools": [
+        "OpenConfig gNMI",
+        "gNOI",
+        "gRIBI only where explicitly authorized and supported"
+      ],
+      "evidence_class": "field_observed_or_bench_observed",
+      "claim_scope": "Capabilities, read state, telemetry and operational status; gNOI operations/gRIBI programming are separate mutation-capable operations and require distinct authority.",
+      "required_inputs": [
+        "Advertised capabilities and model paths",
+        "Protocol version/certificate identity",
+        "RPC method and exact path",
+        "Read-only role evidence or explicit operation grant"
+      ],
+      "limitations": [
+        "Protocol availability does not mean the appliance implements the API.",
+        "A successful Set/RPC response is not proof of realized forwarding behavior.",
+        "gRIBI and configuration Set must not be invoked by the read-only observer."
+      ],
+      "prohibited_claims": [
+        "config_acceptance_equals_behavior",
+        "unscoped_mutation",
+        "physical_forwarding_pass"
+      ]
+    },
+    {
+      "oracle_id": "physical-wire-witness",
+      "state": "required_for_physical_network_claims",
+      "kind": "physical_traffic_observation",
+      "candidate_tools": [
+        "Calibrated traffic generator",
+        "Passive Ethernet TAP",
+        "Validated mirror/capture path",
+        "Witness hosts"
+      ],
+      "evidence_class": "bench_measured",
+      "claim_scope": "Observed frame delivery, tag preservation, loss, throughput, latency, failover and isolation for the exact connected port/path and frozen test workload.",
+      "required_inputs": [
+        "DUT board/revision and firmware tuple",
+        "Generator bypass calibration",
+        "TAP/mirror calibration and topology",
+        "Offload-aware capture point",
+        "Raw PCAP/PCAPNG and counters with digests"
+      ],
+      "limitations": [
+        "A finite physical sample proves only the observed cases and interval.",
+        "A host capture can be affected by VLAN/NIC offload; independent wire visibility is preferred.",
+        "Does not prove all routes or all possible traffic without separate model-based coverage."
+      ],
+      "prohibited_claims": [
+        "universal_zero_loss",
+        "complete_mediation_by_finite_packet_sample",
+        "secure_boot_or_firmware_integrity_pass"
+      ]
+    },
+    {
+      "oracle_id": "component-assurance-verifier",
+      "state": "required_for_device_assurance_claims",
+      "kind": "hardware_component_appraisal",
+      "candidate_tools": [
+        "TPM2 quote and event-log verifier",
+        "RATS Attester/Verifier/Attestation Result",
+        "EAT measured-components where implemented"
+      ],
+      "evidence_class": "bench_measured_or_independently_reviewed",
+      "claim_scope": "Freshness, device binding, measurement replay, signer/provisioning status, component coverage and anti-rollback evidence for exactly the components represented in the trust chain.",
+      "required_inputs": [
+        "Exact physical unit identity",
+        "Fresh nonce/challenge",
+        "Quote and replayable event log",
+        "Reference values and policy version",
+        "Per-component coverage/unknown inventory"
+      ],
+      "limitations": [
+        "A measured boot chain may omit switch/PHY/radio/offload/recovery firmware.",
+        "Signature or update metadata does not establish source transparency or runtime correctness.",
+        "No BPI-R4 Pro 8X hardware-backed quote path is currently established."
+      ],
+      "prohibited_claims": [
+        "unmeasured_component_integrity",
+        "universal_appliance_security",
+        "runtime_packet_policy_pass"
+      ]
+    }
+  ]
 }
