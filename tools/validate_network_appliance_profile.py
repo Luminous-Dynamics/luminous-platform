@@ -502,7 +502,7 @@ def validate_profile_data(
     expected_package_state = {
         "procd": ("2026.03.13~58eb263d-r1", "2026.03.13~58eb263d-r2", "5299b4cf6ea646515f92b23bd01167ff835d4f29"),
         "ustream-ssl": ("2026.03.01~99f1c0db-r1", "2026.03.01~99f1c0db-r2", "7f9fa5fa0fb6f50fd2553288aec826434db6421e"),
-        "libiwinfo": ("2026.05.26~66bdd1a071895d91babc9b9228bb84626bbce226-r1", "2026.12.16~fddb8642", "b0bd55820215ecef8677cee9447219ea806ec4fc"),
+        "libiwinfo": ("2026.05.26~66bdd1a0-r1", "2026.12.16~fddb8642", "b0bd55820215ecef8677cee9447219ea806ec4fc"),
     }
     for package, (vendor_version, fixed_version, fix_commit) in expected_package_state.items():
         item = package_map.get(package)
