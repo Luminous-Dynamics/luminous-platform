@@ -405,6 +405,10 @@ The machine-readable `assurance_mapping` binds this device profile to exact exis
 
 The exact XAP control IDs are retained: `L1-BOOT-001`, `L1-FW-002`, `L1-LIFECYCLE-003`, `L2-ADMISSION-004`, `L2-LINK-005`, `L2-SEG-006`, `L3-EGRESS-007`, `L3-IPV6-008`, and `L3-DNS-009`. This is traceability, not a replacement control matrix. A control with zero mapped device tests cannot be inferred as passed.
 
+### Cross-product package advisory ownership
+
+[SECOPS-001 #565](https://github.com/Luminous-Dynamics/luminous-platform/issues/565) owns the shared exact-image package manifest and advisory release gate. This appliance profile supplies the candidate-specific package/source baseline and physical profile; #23 owns model/vendor update adapters; #301 owns operator-facing product release state. The release manifest must bind installed package versions to exact image SHA-256 and hardware SKU/revision. Source-only package metadata does not prove the flashed image is fixed.
+
 ## 9. Gate sequence
 
 - **N0 — Source intake:** exact public sources, licenses and candidate record.
