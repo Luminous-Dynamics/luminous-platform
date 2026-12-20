@@ -333,6 +333,39 @@ def validate_profile_data(
     if fpc and "not a standard RJ45 port" not in fpc.get("notes", ""):
         _error(errors, "1G FPC interface must not be represented as a standard RJ45 port")
 
+    baselines = profile.get("external_observed_baselines", [])
+    baselines = baselines if isinstance(baselines, list) else []
+    for baseline in baselines:
+        if not isinstance(baseline, dict):
+            continue
+        if baseline.get("evidence_quality") != "informal_uncontrolled_external_observation":
+            _error(errors, "external community baseline must retain informal_uncontrolled_external_observation quality")
+        if baseline.get("admissible_for_formal_ranking") is not False:
+            _error(errors, "uncontrolled external observation cannot be admitted to formal SOTA ranking")
+        if not any("not scientific" in str(item).lower() or "not fully specified" in str(item).lower() for item in baseline.get("limitations", [])):
+            _error(errors, "external community baseline must disclose missing methodology/reproducibility")
+    test_ids_in_profile = {
+        test.get("test_id")
+        for suite in profile.get("suites", []) if isinstance(suite, dict)
+        for test in suite.get("tests", []) if isinstance(test, dict) and isinstance(test.get("test_id"), str)
+    }
+    if "performance-10g-link-stability" not in test_ids_in_profile:
+        _error(errors, "10G combo link-stability physical test is required")
+    target_lookup = {
+        target.get("metric"): target
+        for target in profile.get("proposed_targets", [])
+        if isinstance(target, dict) and isinstance(target.get("metric"), str)
+    }
+    link_stability_target = target_lookup.get("10g-combo-link-flaps")
+    if (
+        not isinstance(link_stability_target, dict)
+        or link_stability_target.get("target") != 0
+        or link_stability_target.get("unit") != "unplanned_link_down_or_retrain_events"
+        or "10 minutes" not in str(link_stability_target.get("conditions", ""))
+        or "five independent repetitions" not in str(link_stability_target.get("conditions", ""))
+    ):
+        _error(errors, "10G combo link-stability target must require zero flaps over 10 minutes and five independent repetitions")
+
     oracle_items = profile.get("assurance_oracles", [])
     oracle_items = oracle_items if isinstance(oracle_items, list) else []
     oracle_ids = [
