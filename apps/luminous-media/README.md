@@ -5,7 +5,8 @@
 
 Luminous Media is a viewer-controlled discovery and household media layer. The first prototype deliberately proves a small, honest slice:
 
-- deterministic local catalog search;
+- deterministic local catalog search plus a conventional BM25 baseline;
+- evidence-aware external identifier resolution (verified, unverified, conflicted, ambiguous);
 - local-only watchlist persistence;
 - explicit unknown provider availability;
 - a Rust core with unit tests for ranking and playback-handoff safety;
