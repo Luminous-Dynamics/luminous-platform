@@ -35,7 +35,12 @@ pub fn bm25_search<'a>(
     query: &str,
     config: Bm25Config,
 ) -> Vec<RankedWork<'a>> {
-    if works.is_empty() || config.k1 <= 0.0 || !(0.0..=1.0).contains(&config.b)
+    if works.is_empty()
+        || !config.k1.is_finite()
+        || !config.b.is_finite()
+        || !config.title_boost.is_finite()
+        || config.k1 <= 0.0
+        || !(0.0..=1.0).contains(&config.b)
         || config.title_boost <= 0.0
     {
         return Vec::new();
