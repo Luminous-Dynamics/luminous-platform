@@ -1,0 +1,478 @@
+{
+  "schema_version": "luminous.network-appliance-qualification-profile.v1",
+  "profile_id": "bpi-r4-pro-8x-lab-v1",
+  "title": "BPI-R4 Pro 8X wired gateway and switching qualification",
+  "status": "draft_not_qualified",
+  "created_on": "2026-12-20",
+  "portfolio_item_id": "bpi-r4-pro-8x-v1",
+  "intended_product_profiles": [
+    "edge_router",
+    "l2_l3_switch",
+    "multi_wan_gateway",
+    "device_assurance"
+  ],
+  "subject": {
+    "manufacturer": "Banana Pi",
+    "model": "BPI-R4 Pro 8X",
+    "exact_board_revision": "unknown_until_physical_inspection",
+    "physical_identity_state": "vendor_documented_only",
+    "soc": "MediaTek MT7988A",
+    "memory": "8 GB DDR4 (vendor-published; IC identity uninspected)",
+    "storage": [
+      "8 GB eMMC (vendor-published)",
+      "256 MB SPI-NAND (vendor-published)"
+    ],
+    "ports": [
+      {
+        "port_group": "10g_combo_pairs",
+        "count": 2,
+        "media": [
+          "10G SFP+",
+          "10G RJ45"
+        ],
+        "shared_resource": true,
+        "notes": "Each SFP+/RJ45 pair is mutually exclusive; inspect exact port numbering and transceiver path."
+      },
+      {
+        "port_group": "2_5g_lan",
+        "count": 4,
+        "media": [
+          "2.5G RJ45"
+        ],
+        "shared_resource": false,
+        "notes": "Vendor-published count; physical PHY mapping must be inspected."
+      }
+    ],
+    "optional_components": [
+      "Wi-Fi module and antennas are configuration-dependent and must not be assumed present."
+    ]
+  },
+  "trust_inventory": [
+    {
+      "component": "SoC BootROM and key/fuse state",
+      "coverage": "unknown",
+      "required_evidence": "Exact physical SoC stepping, read-only key/fuse state and documented trust anchor."
+    },
+    {
+      "component": "BL2 preloader",
+      "coverage": "source_observed",
+      "required_evidence": "Pinned OpenWrt build source, exact deployed artifact digest and boot-medium binding."
+    },
+    {
+      "component": "BL31/TF-A and U-Boot FIP",
+      "coverage": "source_observed",
+      "required_evidence": "Exact deployed FIP digest, build config, signer/key policy and recovery behavior."
+    },
+    {
+      "component": "Kernel, device tree and root filesystem",
+      "coverage": "source_observed",
+      "required_evidence": "Exact image and package digests, image verification policy and installed state."
+    },
+    {
+      "component": "MxL862xx Ethernet switch firmware",
+      "coverage": "vendor_documented",
+      "required_evidence": "Pinned LVFS metadata, CAB/payload digest, component GUID, installed version, driver compatibility and rollback result."
+    },
+    {
+      "component": "DSA driver, tagger and bridge offload",
+      "coverage": "source_observed",
+      "required_evidence": "Exact kernel commit/config, DSA/tagger version, switch hardware state and VLAN wire regression."
+    },
+    {
+      "component": "Ethernet PHY and SFP/PCS path",
+      "coverage": "unknown",
+      "required_evidence": "Physical part IDs, firmware, optics, FEC, link and autonegotiation behavior."
+    },
+    {
+      "component": "Wi-Fi/WED firmware",
+      "coverage": "not_exercised",
+      "required_evidence": "Identify exact radio module; pin firmware and calibration; test only if installed."
+    },
+    {
+      "component": "Watchdog, reset, debug and recovery paths",
+      "coverage": "unknown",
+      "required_evidence": "Physical port inspection, reset cause, recovery procedure and access-control test."
+    }
+  ],
+  "benchmark_methods": [
+    {
+      "id": "RFC2544",
+      "scope": "L2/L3 forwarding, throughput, latency and frame loss where applicable",
+      "reference": "https://www.rfc-editor.org/rfc/rfc2544.html"
+    },
+    {
+      "id": "RFC2889",
+      "scope": "Layer-2 switching, address learning, forwarding and filtering",
+      "reference": "https://www.rfc-editor.org/rfc/rfc2889.html"
+    },
+    {
+      "id": "RFC9411",
+      "scope": "NGFW/NGIPS only when those inspected security features are implemented and enabled",
+      "reference": "https://www.rfc-editor.org/rfc/rfc9411.html"
+    },
+    {
+      "id": "NetSecOPEN-1.1",
+      "scope": "Version-pinned vulnerability/malware/evasion effectiveness for applicable inline security profiles",
+      "reference": "https://netsecopen.org/"
+    }
+  ],
+  "suites": [
+    {
+      "suite_id": "identity-source",
+      "category": "identity",
+      "tests": [
+        {
+          "test_id": "identity-board-revision",
+          "execution": "physical_required",
+          "objective": "Bind exact PCB revision, SoC stepping, memory, storage, switch and PHY identities.",
+          "acceptance": "Every critical identity is observed or explicitly unknown; serial remains private.",
+          "negative_controls": [
+            "Vendor family datasheet must not substitute for a unit inspection."
+          ]
+        },
+        {
+          "test_id": "identity-image-firmware",
+          "execution": "physical_required",
+          "objective": "Capture deployed bootloader, kernel, device tree, package and all peripheral firmware versions/digests.",
+          "acceptance": "Run manifest binds every known firmware-bearing component.",
+          "negative_controls": [
+            "A package manifest alone does not establish that firmware was loaded."
+          ]
+        }
+      ]
+    },
+    {
+      "suite_id": "boot-and-lifecycle",
+      "category": "assurance",
+      "tests": [
+        {
+          "test_id": "boot-chain-inventory",
+          "execution": "physical_required",
+          "objective": "Map BootROM through mutable boot stages for the exact boot medium.",
+          "acceptance": "Every transition has evidence or an explicit unknown state.",
+          "negative_controls": [
+            "Generic MediaTek secure-boot documentation is not a physical Pro 8X secure-boot pass."
+          ]
+        },
+        {
+          "test_id": "secure-boot-invalid-image",
+          "execution": "physical_recoverable_unit",
+          "objective": "Verify invalid, modified, wrong-key and wrong-device images are rejected.",
+          "acceptance": "All prohibited images are rejected without bypassing recovery.",
+          "negative_controls": [
+            "Unsigned image, wrong signer, altered payload, wrong device and stale-but-signed image."
+          ]
+        },
+        {
+          "test_id": "boot-anti-rollback",
+          "execution": "physical_recoverable_unit",
+          "objective": "Verify protected rollback floor for boot and component updates.",
+          "acceptance": "Prohibited older firmware cannot boot or reconfigure the device.",
+          "negative_controls": [
+            "Restore stale-but-valid image and attempt software-controlled counter reset."
+          ]
+        },
+        {
+          "test_id": "boot-interrupted-update-recovery",
+          "execution": "physical_recoverable_unit",
+          "objective": "Interrupt an update at every declared state transition and recover.",
+          "acceptance": "Device returns to an authorized known-good state with evidence; no silent unsafe fallback.",
+          "negative_controls": [
+            "Power interruption, corrupt primary image, unavailable update metadata."
+          ]
+        }
+      ]
+    },
+    {
+      "suite_id": "switching-vlan",
+      "category": "switching",
+      "tests": [
+        {
+          "test_id": "switch-port-pair-matrix",
+          "execution": "physical_required",
+          "objective": "Verify all advertised 2.5G LAN and combo-port media paths and exact mapping.",
+          "acceptance": "Expected link mode, FEC, PCS and neighbor reachability match the frozen port map.",
+          "negative_controls": [
+            "SFP/RJ45 combo resources are not counted as simultaneous ports."
+          ]
+        },
+        {
+          "test_id": "switch-tagged-vlan-host-arp",
+          "execution": "physical_required",
+          "objective": "Verify same-VLAN host-to-host ARP/data across DSA ports, including a VLAN without router L3 interface.",
+          "acceptance": "All authorized hosts resolve ARP and exchange frames; wire tag is preserved.",
+          "negative_controls": [
+            "Router SVI is reachable but host-to-host ARP fails (OpenWrt #25979 symptom)."
+          ]
+        },
+        {
+          "test_id": "switch-vlan-tag-preservation",
+          "execution": "physical_required",
+          "objective": "Preserve 802.1Q tags and declared PVID behavior through every switch egress path.",
+          "acceptance": "Ingress/egress VID and tag state match the test matrix.",
+          "negative_controls": [
+            "Customer VID stripped, rewritten, or emitted untagged unexpectedly."
+          ]
+        },
+        {
+          "test_id": "switch-vlan-isolation",
+          "execution": "physical_required",
+          "objective": "Verify no unauthorized inter-VLAN, port-isolation or guest-to-management delivery.",
+          "acceptance": "Zero unauthorized delivered frames in the declared negative corpus.",
+          "negative_controls": [
+            "Wrong VID, wrong PVID, unauthorized destination, untagged ingress and forged MAC move."
+          ]
+        },
+        {
+          "test_id": "switch-dsa-firmware-regression",
+          "execution": "physical_required",
+          "objective": "Qualify exact DSA driver and MxL firmware pair after reboot, link flap, update and rollback.",
+          "acceptance": "No DSA errors, wrong tag, unexpected forwarding or persistent configuration drift.",
+          "negative_controls": [
+            "Firmware/driver mismatch, warm reboot, cold boot, SFP hotplug, downgrade and interrupted update."
+          ]
+        }
+      ]
+    },
+    {
+      "suite_id": "routing-security",
+      "category": "routing",
+      "tests": [
+        {
+          "test_id": "routing-ipv4-ipv6-policy",
+          "execution": "physical_required",
+          "objective": "Verify routed IPv4/IPv6, DHCP/ND/RA, default-deny inter-VLAN policy and named allowed flows.",
+          "acceptance": "All permitted flows succeed and every unauthorized flow is blocked.",
+          "negative_controls": [
+            "IPv6 bypass, malformed traffic, source spoof, PMTU blackhole, unexpected management reachability."
+          ]
+        },
+        {
+          "test_id": "routing-conntrack-stress",
+          "execution": "physical_required",
+          "objective": "Measure connection churn and exhaustion/recovery with pinned policies.",
+          "acceptance": "No policy fail-open; resource limits and recovery are reported.",
+          "negative_controls": [
+            "High connection rate, asymmetric flow, table exhaustion, reboot during churn."
+          ]
+        },
+        {
+          "test_id": "wan-failover-and-blackhole",
+          "execution": "physical_required",
+          "objective": "Test uplink loss, upstream blackhole, path restoration and DNS failure.",
+          "acceptance": "New-session recovery meets profile threshold; existing sessions reported separately.",
+          "negative_controls": [
+            "Carrier remains up while upstream route or DNS is unavailable."
+          ]
+        },
+        {
+          "test_id": "local-first-continuity",
+          "execution": "physical_required",
+          "objective": "Keep declared local services and management recovery functional with all WANs removed.",
+          "acceptance": "Critical local task set succeeds throughout the 24-hour isolation interval.",
+          "negative_controls": [
+            "Cloud controller, public DNS, remote IdP or AI unavailable."
+          ]
+        }
+      ]
+    },
+    {
+      "suite_id": "performance-energy",
+      "category": "performance",
+      "tests": [
+        {
+          "test_id": "performance-packet-size-sweep",
+          "execution": "physical_required",
+          "objective": "Measure 64, 128, 256, 512, 1024, 1280 and 1518-byte frames per port and direction.",
+          "acceptance": "Report throughput, pps, loss and CPU; compare only matched feature profiles.",
+          "negative_controls": [
+            "Generator saturation, offloads changing capture, unsupported aggregate port claims."
+          ]
+        },
+        {
+          "test_id": "performance-tail-latency-under-load",
+          "execution": "physical_required",
+          "objective": "Measure p50/p95/p99/p99.9 at 50, 80 and 95 percent of a calibrated bottleneck.",
+          "acceptance": "Tail latency, fairness and loss are published beside throughput.",
+          "negative_controls": [
+            "Unloaded-only ping and average latency do not count."
+          ]
+        },
+        {
+          "test_id": "performance-thermal-soak",
+          "execution": "physical_required",
+          "objective": "Sustain a frozen mixed workload for two hours.",
+          "acceptance": "Less than five percent throughput degradation against the initial steady state or explicit failure.",
+          "negative_controls": [
+            "Thermal sensors absent, test stopped early, ambient conditions unrecorded."
+          ]
+        },
+        {
+          "test_id": "performance-energy-per-delivered-byte",
+          "execution": "physical_required",
+          "objective": "Measure idle/load watts and joules per successfully forwarded GB.",
+          "acceptance": "Publish measurement boundary, power calibration, throughput, loss and latency.",
+          "negative_controls": [
+            "Input PSU nameplate or marketing TDP is not measured consumption."
+          ]
+        }
+      ]
+    }
+  ],
+  "proposed_targets": [
+    {
+      "metric": "l2-1518-throughput-ratio",
+      "target": 0.99,
+      "unit": "fraction_of_theoretical_line_rate",
+      "conditions": "Per full-duplex tested port, steady-state, same forwarding mode; target only."
+    },
+    {
+      "metric": "l2-64-pps-ratio",
+      "target": 0.9,
+      "unit": "fraction_of_theoretical_packet_rate",
+      "conditions": "ASIC-offloaded L2 profile; target only."
+    },
+    {
+      "metric": "routed-firewall-throughput-ratio",
+      "target": 0.95,
+      "unit": "fraction_of_matched_reference",
+      "conditions": "Only same hardware profile, enabled security features, ACL/session count and packet mix; target only."
+    },
+    {
+      "metric": "p99-local-gateway-latency",
+      "target": 5,
+      "unit": "ms",
+      "conditions": "At 80% declared bottleneck load; target only; include p99.9 and fairness."
+    },
+    {
+      "metric": "new-session-wan-failover",
+      "target": 3,
+      "unit": "s",
+      "conditions": "Declared simple multi-WAN failover profile; existing sessions assessed separately."
+    },
+    {
+      "metric": "local-service-availability-during-wan-isolation",
+      "target": 1,
+      "unit": "fraction_of_declared_critical_tasks",
+      "conditions": "24-hour WAN isolation with site power and LAN available."
+    },
+    {
+      "metric": "thermal-performance-degradation",
+      "target": 0.05,
+      "unit": "fraction",
+      "conditions": "Two-hour fixed workload; maximum allowable performance degradation."
+    },
+    {
+      "metric": "unauthorized-vlan-delivery",
+      "target": 0,
+      "unit": "frames",
+      "conditions": "All preregistered cross-VLAN and port-isolation negative controls."
+    },
+    {
+      "metric": "assurance-false-acceptance",
+      "target": 0,
+      "unit": "cases",
+      "conditions": "At least 3000 hard-negative synthetic/software fixtures; empirical threshold only."
+    },
+    {
+      "metric": "assurance-false-rejection",
+      "target": 0.01,
+      "unit": "fraction",
+      "conditions": "At least 300 positive fixtures; empirical threshold only."
+    }
+  ],
+  "comparators": [
+    {
+      "name": "OpenWrt One 1",
+      "role": "open-source branch-edge baseline",
+      "basis": "Software integration and lower-speed gateway behavior; do not compare as a 10G peer.",
+      "source_url": "https://one.openwrt.org/hardware/"
+    },
+    {
+      "name": "Netgate 6100 with pfSense Plus",
+      "role": "commercial port-layout/performance reference",
+      "basis": "Vendor publishes 2x10G SFP+, 4x2.5G unswitched, 2x1G combo; 18.50 Gbps L3 iperf3, 6.08 Gbps L3 IMIX, 9.93 Gbps firewall (10k ACLs) iperf3, 2.73 Gbps firewall IMIX and 1.77 Gbps IPsec AES-GCM-128/QAT. These are vendor results on pfSense Plus 22.01, not a matched Luminous test.",
+      "source_url": "https://shop.netgate.com/products/6100-base-pfsense"
+    },
+    {
+      "name": "FortiGate 90G",
+      "role": "enterprise NGFW/SD-WAN reference",
+      "basis": "Compare security efficacy, inspected throughput, IPS/NGFW feature state, SD-WAN and lifecycle under RFC9411, not raw L3 routing alone.",
+      "source_url": "https://www.fortinet.com/resources/data-sheets/fortigate-90g-series"
+    },
+    {
+      "name": "SONiC with SAI on supported switch hardware",
+      "role": "data-centre switching architecture reference",
+      "basis": "Compare only in a matched switch role. SONiC/SAI architecture is not a drop-in embedded ARM gateway target.",
+      "source_url": "https://developer.cisco.com/docs/sonic/sonic-architecture/"
+    },
+    {
+      "name": "x86-64 appliance with physical TPM2",
+      "role": "measured-boot/attestation reference",
+      "basis": "Use as the hardware-backed attestation development target until BPI-R4 Pro 8X demonstrates its own physical root-of-trust path.",
+      "source_url": "https://trustedcomputinggroup.org/resource/tpm-library-specification/"
+    }
+  ],
+  "receipt_contract": {
+    "schema_version": "luminous.hardware-test-receipt.v1",
+    "schema_path": "schemas/community-hardware-test-receipt-v1.schema.json",
+    "required_campaign_profile_id": "bpi-r4-pro-8x-lab-v1",
+    "required_subject_portfolio_item_id": "bpi-r4-pro-8x-v1",
+    "requirements": [
+      "Exact hardware and firmware tuple",
+      "Suite source revision and digest",
+      "Runner source revision and digest",
+      "Environment and calibration identity",
+      "Per-test pass/fail/skipped/indeterminate status",
+      "Raw evidence artifact digests",
+      "Limitations and negative-control results",
+      "Review and supersession references"
+    ],
+    "prohibited_promotions": [
+      "No receipt may set H0-H5 maturity",
+      "No receipt may grant deployment authorization",
+      "A VM/synthetic receipt cannot pass physical-only tests"
+    ]
+  },
+  "references": [
+    {
+      "id": "portfolio-candidate",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/pull/22"
+    },
+    {
+      "id": "community-receipt-contract",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/pull/58"
+    },
+    {
+      "id": "open-hardware-gateway",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/issues/71"
+    },
+    {
+      "id": "connectivity-commons",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/issues/61"
+    },
+    {
+      "id": "firmware-assurance",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/pull/55"
+    },
+    {
+      "id": "symthaea-network-continuity",
+      "uri": "https://github.com/Luminous-Dynamics/symthaea/issues/1100"
+    }
+  ],
+  "limitations": [
+    "No physical BPI-R4 Pro 8X unit was inspected or tested for this profile.",
+    "Exact PCB revision, production lot, component identities and deployed firmware are unknown.",
+    "The MxL862xx LVFS trust metadata is not bound here to a verified CAB and payload for an inspected unit.",
+    "No measured-boot quote, anti-rollback result, interrupted-update recovery result or physical VLAN regression result exists.",
+    "All performance and reliability values are proposed targets, not observations."
+  ],
+  "non_claims": [
+    "Not secure-boot qualified.",
+    "Not measured-boot qualified.",
+    "Not a production NGFW or government-approved firewall.",
+    "Not H1, H2, H3, H4 or H5.",
+    "Not selected for deployment and not deployment-authorized.",
+    "No SOTA superiority or performance result is claimed."
+  ]
+}
