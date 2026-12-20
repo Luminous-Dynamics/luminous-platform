@@ -243,6 +243,16 @@ Symthaea can advise on anomalies, route choices, congestion and diagnostics with
 
 Optimize cost per active household/site with a declared service level, not only price per device or headline bandwidth. Report power, service downtime, backhaul cost, repair time, replacement availability, spares and local service path. Preserve local services during upstream outages.
 
+### Receipt-level profile binding
+
+The read-only profile validator also accepts an existing generic hardware receipt:
+
+`python tools/validate_network_appliance_profile.py --receipt path/to/receipt.json`
+
+It validates that receipt against `schemas/community-hardware-test-receipt-v1.schema.json`, then applies profile-specific semantics without creating another receipt format. It checks the portfolio/profile/suite/test IDs, physical-only test status, exact eleven-component firmware inventory, unit identity, source and runner revisions, isolated test environment, evidence SHA-256 binding and complete-suite pass semantics. Synthetic, static, unit-test and VM receipts cannot claim a physical test pass; receipts cannot promote H0-H5 maturity or convey deployment authorization.
+
+The adversarial suite covers mismatched profile/suite/test IDs, synthetic-to-physical promotion, missing test evidence, incomplete suite pass, missing component records, and forbidden maturity/deployment promotion.
+
 ## 8. Integration and ownership
 
 - **Luminous Platform:** named hardware/deployment profile, hardware register and operator workflow.
