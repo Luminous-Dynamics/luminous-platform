@@ -1865,6 +1865,60 @@
         "id": "iwinfo-main-fix",
         "uri": "https://github.com/openwrt/openwrt/commit/15eec4dfb4605d4a9fc69a02ffc9f508c5b45843"
       }
+    ],
+    "advisories": [
+      {
+        "id": "GHSA-mj72-jhc6-x82j",
+        "package": "procd",
+        "severity": "moderate",
+        "published_on": "2026-12-19",
+        "title": "Non-root processes with CAP_NET_ADMIN can trigger root commands through forged kernel uevents",
+        "affected_range": "< 2026.03.13~58eb263d-r2; additionally >= 2026.03.25~cd7a4e5f and < 2026.12.14~e9c33ebe",
+        "vendor_source_version": "2026.03.13~58eb263d-r1",
+        "source_range_assessment": "affected",
+        "image_status": "not_verified_without_installed_image_manifest",
+        "preconditions": "An attacker must first control a non-root process with CAP_NET_ADMIN in procd's network namespace; default dnsmasq and some hostapd/wpa_supplicant arrangements are cited by the advisory. This is a privilege-separation escape, not a stand-alone unauthenticated Internet exploit.",
+        "fix_uri": "https://github.com/openwrt/openwrt/commit/5299b4cf6ea646515f92b23bd01167ff835d4f29"
+      },
+      {
+        "id": "GHSA-prm4-4v9v-r56r",
+        "package": "procd",
+        "severity": "high",
+        "published_on": "2026-12-19",
+        "title": "Unprivileged hotplug callers can pass environment variables to root scripts",
+        "affected_range": "< 2026.03.13~58eb263d-r2; additionally >= 2026.03.25~cd7a4e5f and < 2026.12.14~e9c33ebe",
+        "vendor_source_version": "2026.03.13~58eb263d-r1",
+        "source_range_assessment": "affected",
+        "image_status": "not_verified_without_installed_image_manifest",
+        "preconditions": "An attacker must already execute as a service user such as ntp or dnsmasq with access to permitted hotplug ubus methods; malicious environment values can be interpreted by root-run hotplug scripts. The advisory describes local privilege escalation, not direct unauthenticated remote exploitation.",
+        "fix_uri": "https://github.com/openwrt/openwrt/commit/5299b4cf6ea646515f92b23bd01167ff835d4f29"
+      },
+      {
+        "id": "GHSA-w2jm-pvcf-5gwp",
+        "package": "ustream-ssl",
+        "severity": "moderate",
+        "published_on": "2026-12-19",
+        "title": "HTTP request data may be sent before a TLS hostname mismatch is enforced",
+        "affected_range": "< 2026.03.01~99f1c0db-r2",
+        "vendor_source_version": "2026.03.01~99f1c0db-r1",
+        "source_range_assessment": "affected",
+        "image_status": "not_verified_without_installed_image_manifest",
+        "preconditions": "A network-path attacker needs a CA-trusted certificate for a different hostname. Queued first-request headers/body can be sent before the client aborts on hostname mismatch; credentials may be sent in a subsequent request under the advisory's described conditions. Actual exposure depends on the selected libustream variant and callers.",
+        "fix_uri": "https://github.com/openwrt/openwrt/commit/7f9fa5fa0fb6f50fd2553288aec826434db6421e"
+      },
+      {
+        "id": "GHSA-43f3-wqwg-9588",
+        "package": "libiwinfo",
+        "severity": "moderate",
+        "published_on": "2026-12-19",
+        "title": "Wi-Fi scan with 324 or more BSS entries can overflow a stack buffer in rpcd",
+        "affected_range": "< 2026.12.16~fddb8642",
+        "vendor_source_version": "2026.05.26~66bdd1a071895d91babc9b9228bb84626bbce226-r1",
+        "source_range_assessment": "affected",
+        "image_status": "package_selected_by_public_8x_configuration_image_manifest_unverified",
+        "preconditions": "An attacker in radio range can advertise many BSSIDs; an administrator must trigger a scan on a suitable non-AP scan interface. The advisory demonstrates an out-of-bounds stack write and expects rpcd crashes; code execution is not demonstrated. Repeated crashes may stop rpcd recovery until restart/reboot.",
+        "fix_uri": "https://github.com/openwrt/openwrt/commit/b0bd55820215ecef8677cee9447219ea806ec4fc"
+      }
     ]
   }
 }
