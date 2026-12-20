@@ -135,7 +135,7 @@ A timeout after a possible side effect is indeterminate, not failed/no-effect. D
 - Exact device/component identity, physical ports, firmware and device test receipts belong to the hardware profile (#563).
 - The exact site-wide interfaces, routes, tunnels, namespaces, IPv4/IPv6, DNS paths, enforcement points and unknown sets belong to NET-OSI-001 (#499), using the schema/template already introduced by XAP PR #498.
 - Cross-layer dependencies, planes, authority and evidence relationships belong to XAP (#497/#498).
-- Fleet vendor adapters, firmware lifecycle and Mycelix evidence contracts belong to #23.
+- Fleet vendor adapters and firmware lifecycle belong to #23; shared installed-package/advisory reconciliation and exact-image release admission belong to [SECOPS-001 #565](https://github.com/Luminous-Dynamics/luminous-platform/issues/565).
 - Open-hardware artifact and repairability evaluation belongs to #71.
 
 No one profile implies another is complete.
@@ -229,6 +229,10 @@ Do not claim to surpass FortiGate on threat inspection or MikroTik on fiber port
 8. Reproducible images and upstreamable fixes instead of an unbounded vendor patch delta.
 9. Published repair time, spare/BOM data and support lifecycle.
 10. A multi-axis Pareto frontier rather than cherry-picked vendor numbers.
+
+### Security maintenance as a product capability
+
+The OpenWrt package baseline must be maintained as a continuously reconciled supply-chain state, not a yearly kernel refresh. SECOPS-001 #565 owns the installed-package manifest, advisory feed reconciliation (including non-CVE fixes), production release block, expiring exceptions and post-update verification. A source branch with fixed commits is only source-level evidence; every built image needs an exact package manifest and digest. Proposed Luminous response targets are Critical 24 hours, High 72 hours and Moderate 14 days after confirmed product applicability.
 
 ## 6. Benchmark programme
 
