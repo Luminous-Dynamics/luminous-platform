@@ -1349,7 +1349,7 @@
                 "additionalProperties": false,
                 "required": [
                   "path",
-                  "sha256",
+                  "git_blob_sha1",
                   "generated_at",
                   "downloads_lock_sha256",
                   "pinned_feed_count",
@@ -1359,10 +1359,6 @@
                 "properties": {
                   "path": {
                     "type": "string"
-                  },
-                  "sha256": {
-                    "type": "string",
-                    "pattern": "^[0-9a-f]{64}$"
                   },
                   "generated_at": {
                     "type": "string",
@@ -1381,6 +1377,10 @@
                   },
                   "original_firmware_input_lock_present_in_public_checkout": {
                     "type": "boolean"
+                  },
+                  "git_blob_sha1": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
                   }
                 }
               }
