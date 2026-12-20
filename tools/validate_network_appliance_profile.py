@@ -306,7 +306,7 @@ def validate_profile_data(
             continue
         speed = item.get("link_speed")
         frame = item.get("frame_size_bytes")
-        if speed not in {"10GbE", "2.5GbE", "1GbE"} or type(frame) is not int:
+        if not isinstance(speed, str) or speed not in {"10GbE", "2.5GbE", "1GbE"} or type(frame) is not int:
             continue
         key = (speed, frame)
         if key in actual_rates:
