@@ -355,6 +355,19 @@
             "A network-dependent build without a complete offline cache is described as hermetic or bit-for-bit reproducible.",
             "A fake MDIO, scratch-tree U-Boot/DT overlay test or patch-routing script is counted as physical board qualification."
           ]
+        },
+        {
+          "test_id": "management-first-boot-credential",
+          "execution": "physical_required",
+          "objective": "Verify secure first-boot and post-reset administrator/Wi-Fi credential provisioning on the exact product image, without shared factory secrets or an unauthenticated management exposure.",
+          "acceptance": "On a fresh install and factory reset, no shared/default administrator or Wi-Fi credential authenticates. Management is bound to a wired/local onboarding path; administrator access requires a newly chosen or per-unit unique credential. If a radio is populated, Wi-Fi remains disabled until the operator supplies a non-shared secret and selects an approved radio profile. If no radio is populated, radio coverage is recorded not_supported rather than inferred. Repeat across reset, upgrade-preserved-settings and recovery paths; verify secrets are not present in logs, public receipts or exported diagnostics.",
+          "negative_controls": [
+            "A known shared factory administrator or Wi-Fi password authenticates after fresh install/reset.",
+            "A new/reset router broadcasts an open or shared-PSK wireless network before owner onboarding.",
+            "An upgrade preserves an obsolete shared factory password without a clear remediation warning or forced rotation policy.",
+            "A credential or secret value appears in logs, diagnostics, public receipt artifacts or unauthenticated management responses.",
+            "A radio-absent SKU is claimed to have passed a wireless credential test."
+          ]
         }
       ]
     },
@@ -539,6 +552,19 @@
             "Guest/IoT DNS policy is confused with admin/LAN resolver policy.",
             "Resolver outage silently fails open to an unapproved public resolver."
           ]
+        },
+        {
+          "test_id": "routing-overlay-segment-boundary",
+          "execution": "physical_required",
+          "objective": "Verify segment-to-overlay reachability and initiation policy across LAN, Guest, IoT, management and remote peer networks, including bidirectional route advertisement and partial control-plane outages.",
+          "acceptance": "Declare the allowed source/destination/initiator matrix before the test. By default, Guest/IoT clients cannot initiate to management or remote overlay peers unless explicitly granted; overlay peers cannot initiate into site segments unless an approved policy allows it. Verify both directions with wire/endpoint witnesses, exact route state and per-flow policy receipts. If overlay networking is not implemented or supported by the exact software profile, the capability is explicitly not_supported and cannot be advertised as qualified. During controller/WAN outage, retain the last authorized local policy and reject stale or unapproved route expansion.",
+          "negative_controls": [
+            "A Guest or IoT client initiates to a remote tailnet/site subnet because a subnet route is bidirectionally advertised.",
+            "A remote overlay peer initiates to a management segment without an explicit grant.",
+            "An advertised route is treated as proof of application reachability or authorization.",
+            "Controller disconnection or stale peer state expands allowed reachability.",
+            "An overlay capability absent from the exact firmware is promoted from a package name or configuration fixture."
+          ]
         }
       ]
     },
@@ -705,6 +731,18 @@
       "target": 1,
       "unit": "fraction_of_critical_artifacts_with_matching_digest_on_two_independent_clean_builders",
       "conditions": "Two independent clean offline builds with complete pinned input closure produce matching SHA-256 for every declared critical artifact; this is a Luminous target, not a claim about BpiRouterOS."
+    },
+    {
+      "metric": "first-boot-shared-credential-exposure",
+      "target": 0,
+      "unit": "accepted_shared_or_factory_credentials",
+      "conditions": "Zero shared/default admin or Wi-Fi credentials accepted across fresh install, factory reset, upgrade and recovery onboarding; any unpopulated radio is explicitly not_supported."
+    },
+    {
+      "metric": "overlay-segment-unauthorized-flows",
+      "target": 0,
+      "unit": "observed_unauthorized_flows",
+      "conditions": "Zero unauthorized initiations across LAN, Guest, IoT, management and remote overlay peers for the preregistered bidirectional policy matrix; unsupported overlay capability is not a pass."
     }
   ],
   "comparators": [
