@@ -155,10 +155,10 @@ class VendorManagementEndpointApprovalTests(unittest.TestCase):
         approval["state"] = "approved"
         approval["approver_ref"] = "principal:independent-approver"
         approval["allowed_operations"] = ["inventory_read"]
-        approval["signature_scheme_ref"] = "signature-scheme:fixture-v1"
+        approval["signature_scheme_ref"] = "ed25519-rfc8032-luminous-approval-v1"
         approval["signing_key_ref"] = "keyref:fixture-approver-key"
         approval["signed_payload_digest"] = "c" * 64
-        approval["signature_evidence_ref"] = "evidence:synthetic-signature"
+        approval["signature_evidence_ref"] = "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
         self.assertTrue(any("deployment_jurisdiction remains unresolved" in error for error in self.errors(approval)))
 
     def test_approved_record_accepts_fully_scoped_synthetic_record_shape(self) -> None:
@@ -186,10 +186,10 @@ class VendorManagementEndpointApprovalTests(unittest.TestCase):
         approval.update({
             "state": "rejected",
             "approver_ref": "principal:independent-approver",
-            "signature_scheme_ref": "signature-scheme:fixture-v1",
+            "signature_scheme_ref": "ed25519-rfc8032-luminous-approval-v1",
             "signing_key_ref": "keyref:fixture-approver-key",
             "signed_payload_digest": "c" * 64,
-            "signature_evidence_ref": "evidence:synthetic-signature",
+            "signature_evidence_ref": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
         })
         self.assertTrue(any("reason_code" in error for error in self.errors(approval=approval)))
 
@@ -198,10 +198,10 @@ class VendorManagementEndpointApprovalTests(unittest.TestCase):
         approval.update({
             "state": "rejected",
             "approver_ref": approval["requested_by_ref"],
-            "signature_scheme_ref": "signature-scheme:fixture-v1",
+            "signature_scheme_ref": "ed25519-rfc8032-luminous-approval-v1",
             "signing_key_ref": "keyref:fixture-approver-key",
             "signed_payload_digest": "c" * 64,
-            "signature_evidence_ref": "evidence:synthetic-signature",
+            "signature_evidence_ref": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
             "reason_code": "policy_denied",
         })
         self.assertTrue(any("distinct principals" in error for error in self.errors(approval=approval)))
