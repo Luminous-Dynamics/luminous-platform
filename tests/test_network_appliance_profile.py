@@ -299,6 +299,19 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         profile["line_rate_reference"].pop()
         self.assertTrue(any("cover all 12" in item for item in self.validate(profile)))
 
+    def test_deployment_profile_must_reference_net_osi_001_issue_499(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["assurance_mapping"]["deployment_profile"]["owner_issue"] = (
+            "https://github.com/Luminous-Dynamics/luminous-platform/issues/123"
+        )
+        self.assertTrue(any("NET-OSI-001 ownership reference" in item for item in self.validate(profile)))
+
+    def test_xap_control_test_ids_must_be_strings(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["assurance_mapping"]["controls"][0]["test_ids"] = [{"invalid": True}]
+        errors = self.validate(profile)
+        self.assertTrue(any("test_ids must be an array of strings" in item for item in errors))
+
     def test_xap_control_mapping_requires_exact_source_ids(self) -> None:
         profile = copy.deepcopy(self.profile)
         profile["assurance_mapping"]["controls"][0]["control_id"] = "L1-NEW-001"
