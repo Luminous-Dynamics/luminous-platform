@@ -6,12 +6,14 @@ This directory contains versioned JSON Schema contracts and synthetic fixtures f
 
 - provider-capability-v1.schema.json: adapter capability declarations. These are not provider attestations and do not establish a user's subscription.
 - availability-observation-v1.schema.json: a time-bounded offer observation. It intentionally contains no entitlement field.
+- display-measurement-receipt-v1.schema.json: a reproducibility receipt that keeps simulated, software-measured, hardware-measured, provider-reported and user-asserted evidence separate.
 
 ## Fixtures
 
 - provider-unknown.json: all provider capabilities are unknown. A consumer must not treat unknown as supported.
 - availability-stale.json: an old offer says available but is marked stale. A consumer must not display it as a current verified offer.
 - availability-unknown.json: no reliable offer status exists.
+- display-simulated.json: synthetic test receipt; explicitly not a hardware measurement.
 
 All fixtures are synthetic and use reserved example.invalid URLs. They are not real streaming-provider data.
 
