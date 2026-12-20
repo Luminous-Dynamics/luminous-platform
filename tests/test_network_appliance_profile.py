@@ -299,6 +299,21 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         profile["line_rate_reference"].pop()
         self.assertTrue(any("cover all 12" in item for item in self.validate(profile)))
 
+    def test_hard_negative_confidence_campaign_cannot_be_weakened(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["statistical_policy"]["zero_event_bound"]["campaigns"][0]["trials"] = 100
+        self.assertTrue(any("must retain 3000 trials" in item for item in self.validate(profile)))
+
+    def test_performance_repeatability_cannot_average_percentiles(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["statistical_policy"]["performance_repeatability"]["do_not_average_percentile_values"] = False
+        self.assertTrue(any("percentile values must not be averaged" in item for item in self.validate(profile)))
+
+    def test_vlan_negative_controls_require_wire_observer(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["statistical_policy"]["vlan_negative_policy"]["require_wire_observer"] = False
+        self.assertTrue(any("wire observation" in item for item in self.validate(profile)))
+
     def test_required_competitive_benchmark_targets_cannot_be_removed(self) -> None:
         profile = copy.deepcopy(self.profile)
         profile["proposed_targets"] = [
