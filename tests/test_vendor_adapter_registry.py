@@ -59,6 +59,7 @@ class VendorAdapterRegistryTests(unittest.TestCase):
 
     def test_a0_cannot_claim_an_implemented_operation(self) -> None:
         payload = copy.deepcopy(self.registry)
+        payload["adapters"][0]["implementation_state"] = "LAB_TESTED"
         payload["adapters"][0]["operations"][0]["state"] = "tested"
         payload["adapters"][0]["operations"][0].update({
             "evidence_refs": ["evidence:test-run-1"],
@@ -94,7 +95,7 @@ class VendorAdapterRegistryTests(unittest.TestCase):
             "evidence_refs": ["evidence:test-run-1"],
             "tested_revision": "a" * 40,
             "tested_scope": {
-                "model": "*",
+                "model": "any",
                 "product_family": "IOS XE",
                 "hardware_revision": "Rev A",
                 "software_version": "1.2.3",
