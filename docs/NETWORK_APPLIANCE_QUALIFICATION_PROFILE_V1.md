@@ -160,6 +160,18 @@ Performance results must use RFC 2544 forwarding methodology where appropriate a
 
 Do not create a single scalar SOTA score. Maintain a Pareto frontier across throughput, tail latency, loss, threat efficacy, energy, component coverage, recovery time, repairability and total cost of ownership. No throughput gain can compensate for a VLAN leak, invalid update acceptance or unrecoverable boot path.
 
+### Wire-rate normalization
+
+Use the same frame-size accounting for every comparator. The frame size includes destination MAC through FCS; add 8 bytes for preamble/SFD and 12 bytes for the inter-frame gap to obtain the on-wire denominator. For each direction, theoretical packet rate = link_rate_bits_per_second / (8 × on_wire_bytes). For this reference, on_wire_bytes = Ethernet frame bytes (destination MAC through FCS) + 20 bytes (8-byte preamble/SFD + 12-byte IFG). 802.1Q adds 4 bytes and a second tag adds another 4 bytes. These are mathematical line-rate ceilings, not measured results or generator guarantees.
+
+| Link rate | 64-byte frame | 1518-byte untagged | 1522-byte 802.1Q | 1526-byte QinQ |
+|---|---:|---:|---:|---:|
+| 10GbE | 14.881 Mpps | 812.744 kpps | 810.636 kpps | 808.538 kpps |
+| 2.5GbE | 3.720 Mpps | 203.186 kpps | 202.659 kpps | 202.135 kpps |
+| 1GbE | 1.488 Mpps | 81.274 kpps | 81.064 kpps | 80.854 kpps |
+
+Report achieved packets/s and Mbps separately, per port and direction. A port advertised as 10GbE does not establish aggregate switch-fabric capacity. For full-duplex tests, publish both directions independently and aggregate only when the topology drives all relevant interfaces simultaneously. Account for VLAN tags when defining frame-size profiles; a 1518-byte untagged frame and a 1522-byte 802.1Q frame are distinct test sizes.
+
 ### Industry comparators
 
 - **OpenWrt One 1:** open-source branch-edge/recovery reference with an MT7981B dual-core A53 at 1.3 GHz, 1 GB DDR4, one 2.5GbE plus one 1GbE port, Wi-Fi 6, NAND plus a normally write-protected NOR recovery bootloader. It is valuable for recovery/repair and lower-speed edge comparisons, not a 10G peer.
