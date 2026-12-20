@@ -299,6 +299,29 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         profile["line_rate_reference"].pop()
         self.assertTrue(any("cover all 12" in item for item in self.validate(profile)))
 
+    def test_assurance_oracle_inventory_requires_exact_six_ids(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["assurance_oracles"][0]["oracle_id"] = "invented-oracle"
+        self.assertTrue(any("six declared oracle IDs" in item for item in self.validate(profile)))
+
+    def test_static_model_cannot_claim_physical_forwarding(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        oracle = next(x for x in profile["assurance_oracles"] if x["oracle_id"] == "static-config-model")
+        oracle["prohibited_claims"].remove("physical_forwarding_pass")
+        self.assertTrue(any("must not claim physical forwarding" in item for item in self.validate(profile)))
+
+    def test_emulated_topology_cannot_be_promoted_to_physical_evidence(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        oracle = next(x for x in profile["assurance_oracles"] if x["oracle_id"] == "emulated-topology")
+        oracle["evidence_class"] = "bench_measured"
+        self.assertTrue(any("must remain emulated" in item for item in self.validate(profile)))
+
+    def test_physical_wire_witness_is_mandatory_for_physical_claims(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        oracle = next(x for x in profile["assurance_oracles"] if x["oracle_id"] == "physical-wire-witness")
+        oracle["state"] = "planned_not_integrated"
+        self.assertTrue(any("wire witness must remain required" in item for item in self.validate(profile)))
+
     def test_deployment_profile_must_reference_net_osi_001_issue_499(self) -> None:
         profile = copy.deepcopy(self.profile)
         profile["assurance_mapping"]["deployment_profile"]["owner_issue"] = (
