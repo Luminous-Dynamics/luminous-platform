@@ -304,6 +304,15 @@ The adversarial suite covers mismatched profile/suite/test IDs, synthetic-to-phy
 - **Mycelix:** privacy-safe provenance/witness layer only; secrets and sensitive customer topology stay out of shared public storage.
 - **Luminous Edge:** composition and deployment profile; composition does not promote imported hardware maturity.
 
+## 8.1 XAP and NET-OSI-001 traceability
+
+The machine-readable `assurance_mapping` binds this device profile to exact existing owner records:
+- XAP control matrix [PR #498](https://github.com/Luminous-Dynamics/luminous-platform/pull/498) / architecture issue [#497](https://github.com/Luminous-Dynamics/luminous-platform/issues/497): nine source controls span L1–L3.
+- NET-OSI-001 [#499](https://github.com/Luminous-Dynamics/luminous-platform/issues/499): the existing `luminous-l2l3-deployment-profile` schema and empty template own site-wide inventory, routes, DNS, enforcement and completeness.
+- This appliance profile maps its 19 physical tests only to controls it can actually exercise. L2 admission/802.1X, link confidentiality/integrity (MACsec/WPA3), repair/tamper and DNS are explicitly marked external or uncovered where the current board test suite has no test.
+
+The exact XAP control IDs are retained: `L1-BOOT-001`, `L1-FW-002`, `L1-LIFECYCLE-003`, `L2-ADMISSION-004`, `L2-LINK-005`, `L2-SEG-006`, `L3-EGRESS-007`, `L3-IPV6-008`, and `L3-DNS-009`. This is traceability, not a replacement control matrix. A control with zero mapped device tests cannot be inferred as passed.
+
 ## 9. Gate sequence
 
 - **N0 — Source intake:** exact public sources, licenses and candidate record.
