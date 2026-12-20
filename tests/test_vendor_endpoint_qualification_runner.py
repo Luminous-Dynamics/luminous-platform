@@ -87,11 +87,14 @@ class QualificationRunnerContractTests(unittest.TestCase):
     def test_worker_discovers_tests_without_package_init(self) -> None:
         # The repository intentionally has no tests/__init__.py. Discovery with
         # top_level_dir="." made all isolated test workers fail before running.
+        # Use a uniquely named package below tests/ so this nested discovery
+        # cannot reuse this already-imported test module from sys.modules.
         with tempfile.TemporaryDirectory() as root_directory:
             root = Path(root_directory)
-            test_dir = root / "tests"
-            test_dir.mkdir()
-            (test_dir / "test_vendor_endpoint_qualification_runner.py").write_text(
+            fixture_package = root / "tests" / "worker_fixture"
+            fixture_package.mkdir(parents=True)
+            (fixture_package / "__init__.py").write_text("", encoding="utf-8")
+            (fixture_package / "test_vendor_endpoint_qualification_runner.py").write_text(
                 "import unittest\n"
                 "class WorkerDiscoveryTests(unittest.TestCase):\n"
                 "    def test_discovery_runs(self):\n"
