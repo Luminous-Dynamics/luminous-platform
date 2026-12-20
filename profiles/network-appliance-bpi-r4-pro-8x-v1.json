@@ -1792,7 +1792,7 @@
         "fixed_stable_branch_version": "2026.03.01~99f1c0db-r2",
         "fixed_stable_branch_commit": "7f9fa5fa0fb6f50fd2553288aec826434db6421e",
         "fixed_current_main_version": "2026.12.16~56be6cb4",
-        "fixed_current_main_commit": null,
+        "fixed_current_main_commit": "5e5b4b3dbeaef80b9eddaf3079f7b99f0d2a605f",
         "source_note": "The stable backport preserves the existing source revision but increments PKG_RELEASE to 2 with the TLS peer-rejection pending-data fix.",
         "operational_conditions": "Under an on-path attacker with a certificate valid for a different hostname from a trusted CA, the affected client can send HTTP request data before rejecting the hostname mismatch. Exact client exposure depends on the selected libustream variant and use path."
       },
@@ -1864,6 +1864,10 @@
       {
         "id": "iwinfo-main-fix",
         "uri": "https://github.com/openwrt/openwrt/commit/15eec4dfb4605d4a9fc69a02ffc9f508c5b45843"
+      },
+      {
+        "id": "ustream-ssl-main-fix",
+        "uri": "https://github.com/openwrt/openwrt/commit/5e5b4b3dbeaef80b9eddaf3079f7b99f0d2a605f"
       }
     ],
     "advisories": [
@@ -1878,7 +1882,8 @@
         "source_range_assessment": "affected",
         "image_status": "not_verified_without_installed_image_manifest",
         "preconditions": "An attacker must first control a non-root process with CAP_NET_ADMIN in procd's network namespace; default dnsmasq and some hostapd/wpa_supplicant arrangements are cited by the advisory. This is a privilege-separation escape, not a stand-alone unauthenticated Internet exploit.",
-        "fix_uri": "https://github.com/openwrt/openwrt/commit/5299b4cf6ea646515f92b23bd01167ff835d4f29"
+        "fix_uri": "https://github.com/openwrt/openwrt/commit/5299b4cf6ea646515f92b23bd01167ff835d4f29",
+        "advisory_uri": "https://github.com/openwrt/openwrt/security/advisories/GHSA-mj72-jhc6-x82j"
       },
       {
         "id": "GHSA-prm4-4v9v-r56r",
@@ -1891,7 +1896,8 @@
         "source_range_assessment": "affected",
         "image_status": "not_verified_without_installed_image_manifest",
         "preconditions": "An attacker must already execute as a service user such as ntp or dnsmasq with access to permitted hotplug ubus methods; malicious environment values can be interpreted by root-run hotplug scripts. The advisory describes local privilege escalation, not direct unauthenticated remote exploitation.",
-        "fix_uri": "https://github.com/openwrt/openwrt/commit/5299b4cf6ea646515f92b23bd01167ff835d4f29"
+        "fix_uri": "https://github.com/openwrt/openwrt/commit/5299b4cf6ea646515f92b23bd01167ff835d4f29",
+        "advisory_uri": "https://github.com/openwrt/openwrt/security/advisories/GHSA-prm4-4v9v-r56r"
       },
       {
         "id": "GHSA-w2jm-pvcf-5gwp",
@@ -1904,7 +1910,8 @@
         "source_range_assessment": "affected",
         "image_status": "not_verified_without_installed_image_manifest",
         "preconditions": "A network-path attacker needs a CA-trusted certificate for a different hostname. Queued first-request headers/body can be sent before the client aborts on hostname mismatch; credentials may be sent in a subsequent request under the advisory's described conditions. Actual exposure depends on the selected libustream variant and callers.",
-        "fix_uri": "https://github.com/openwrt/openwrt/commit/7f9fa5fa0fb6f50fd2553288aec826434db6421e"
+        "fix_uri": "https://github.com/openwrt/openwrt/commit/7f9fa5fa0fb6f50fd2553288aec826434db6421e",
+        "advisory_uri": "https://github.com/openwrt/openwrt/security/advisories/GHSA-w2jm-pvcf-5gwp"
       },
       {
         "id": "GHSA-43f3-wqwg-9588",
@@ -1913,11 +1920,12 @@
         "published_on": "2026-12-19",
         "title": "Wi-Fi scan with 324 or more BSS entries can overflow a stack buffer in rpcd",
         "affected_range": "< 2026.12.16~fddb8642",
-        "vendor_source_version": "2026.05.26~66bdd1a071895d91babc9b9228bb84626bbce226-r1",
+        "vendor_source_version": "2026.05.26~66bdd1a0-r1",
         "source_range_assessment": "affected",
         "image_status": "package_selected_by_public_8x_configuration_image_manifest_unverified",
         "preconditions": "An attacker in radio range can advertise many BSSIDs; an administrator must trigger a scan on a suitable non-AP scan interface. The advisory demonstrates an out-of-bounds stack write and expects rpcd crashes; code execution is not demonstrated. Repeated crashes may stop rpcd recovery until restart/reboot.",
-        "fix_uri": "https://github.com/openwrt/openwrt/commit/b0bd55820215ecef8677cee9447219ea806ec4fc"
+        "fix_uri": "https://github.com/openwrt/openwrt/commit/b0bd55820215ecef8677cee9447219ea806ec4fc",
+        "advisory_uri": "https://github.com/openwrt/openwrt/security/advisories/GHSA-43f3-wqwg-9588"
       }
     ]
   }
