@@ -107,6 +107,7 @@ pub fn App() -> impl IntoView {
                                     .map(|hit| {
                                         let work = hit.work;
                                         let work_id = work.id.to_owned();
+                                        let click_work_id = work_id.clone();
                                         let year = work.year;
                                         let kind = work.kind.label();
                                         let runtime = work
@@ -135,10 +136,10 @@ pub fn App() -> impl IntoView {
                                                         class="save-button"
                                                         on:click=move |_| {
                                                             set_watchlist.update(|ids| {
-                                                                if ids.iter().any(|id| id == &work_id) {
-                                                                    ids.retain(|id| id != &work_id);
+                                                                if ids.iter().any(|id| id == &click_work_id) {
+                                                                    ids.retain(|id| id != &click_work_id);
                                                                 } else {
-                                                                    ids.push(work_id.clone());
+                                                                    ids.push(click_work_id.clone());
                                                                 }
                                                             });
                                                         }
