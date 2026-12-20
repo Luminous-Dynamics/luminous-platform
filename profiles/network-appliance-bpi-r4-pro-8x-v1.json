@@ -438,14 +438,16 @@
     "required_campaign_profile_id": "bpi-r4-pro-8x-lab-v1",
     "required_subject_portfolio_item_id": "bpi-r4-pro-8x-v1",
     "requirements": [
-      "Exact hardware and firmware tuple",
-      "Suite source revision and digest",
-      "Runner source revision and digest",
-      "Environment and calibration identity",
-      "Per-test pass/fail/skipped/indeterminate status",
-      "Raw evidence artifact digests",
-      "Limitations and negative-control results",
-      "Review and supersession references"
+      "subject.portfolio_item_id equals bpi-r4-pro-8x-v1; exact hardware_revision and unit identity method are populated for physical evidence",
+      "subject.firmware_components inventories every identified boot, OS, switch, PHY, radio, offload and recovery firmware component with exact version/digest/source or explicit unknown",
+      "campaign.profile_id equals bpi-r4-pro-8x-lab-v1; campaign.suite_id maps to one declared suite; campaign suite/runner source revisions and SHA-256 digests are exact",
+      "campaign.parameters_sha256 binds the exact topology, workload, configuration and test parameters; campaign.diagnostic_format_revision names the emitted format",
+      "results[].test_id is an exact profile test ID and every expected test has an explicit pass, fail, skipped, not_run, indeterminate or unsafe_to_continue disposition",
+      "environment.execution_mode is physical_bench or independent_lab for physical tests; vm_simulated cannot pass a physical-only gate",
+      "environment identity includes kernel/runtime, architecture, network isolation, operator reference, location class, instrument identity/calibration and environmental conditions",
+      "evidence_class is bench_measured, field_observed or independently_reviewed_qualified only where the receipt's actual evidence supports it; no evidence tier is inferred",
+      "evidence_artifacts bind raw captures, counters, logs, calibration records and output files by SHA-256; review_refs and limitations are explicit",
+      "overall_disposition preserves incomplete, indeterminate and unsafe_to_continue states; missing or skipped results do not become pass"
     ],
     "prohibited_promotions": [
       "No receipt may set H0-H5 maturity",
@@ -477,6 +479,42 @@
     {
       "id": "symthaea-network-continuity",
       "uri": "https://github.com/Luminous-Dynamics/symthaea/issues/1100"
+    },
+    {
+      "id": "lnf-architecture-pr207",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/pull/207"
+    },
+    {
+      "id": "lnf-e2e-manifest-pr208",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/pull/208"
+    },
+    {
+      "id": "lnf-multipath-model-pr211",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/pull/211"
+    },
+    {
+      "id": "lnf-real-mptcp-lab-issue212",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/issues/212"
+    },
+    {
+      "id": "lnf-tenant-fairness-pr215",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/pull/215"
+    },
+    {
+      "id": "lnf-qdisc-plan-pr216",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/pull/216"
+    },
+    {
+      "id": "lnf-mptcp-coexistence-issue222",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/issues/222"
+    },
+    {
+      "id": "lnf-l4s-issue231",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/issues/231"
+    },
+    {
+      "id": "containerlab-frr-emulation-symthaea-4834",
+      "uri": "https://github.com/Luminous-Dynamics/symthaea/issues/4834"
     }
   ],
   "limitations": [
@@ -484,7 +522,8 @@
     "Exact PCB revision, production lot, component identities and deployed firmware are unknown.",
     "The MxL862xx LVFS trust metadata is not bound here to a verified CAB and payload for an inspected unit.",
     "No measured-boot quote, anti-rollback result, interrupted-update recovery result or physical VLAN regression result exists.",
-    "All performance and reliability values are proposed targets, not observations."
+    "All performance and reliability values are proposed targets, not observations.",
+    "LNF multipath, fairness, qdisc and Containerlab work is separately scoped. Model and namespace/emulation evidence does not qualify physical gateway, PHY, switch ASIC, RF, thermal, power or boot behavior."
   ],
   "non_claims": [
     "Not secure-boot qualified.",
