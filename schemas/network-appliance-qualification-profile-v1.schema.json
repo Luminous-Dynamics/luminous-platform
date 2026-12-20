@@ -21,7 +21,8 @@
     "receipt_contract",
     "references",
     "limitations",
-    "non_claims"
+    "non_claims",
+    "line_rate_reference"
   ],
   "properties": {
     "schema_version": {
@@ -449,6 +450,52 @@
       "items": {
         "type": "string",
         "minLength": 8
+      }
+    },
+    "line_rate_reference": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "link_speed",
+          "frame_size_bytes",
+          "on_wire_bytes",
+          "theoretical_pps",
+          "frame_profile",
+          "notes"
+        ],
+        "properties": {
+          "link_speed": {
+            "type": "string",
+            "enum": [
+              "10GbE",
+              "2.5GbE",
+              "1GbE"
+            ]
+          },
+          "frame_size_bytes": {
+            "type": "integer",
+            "minimum": 64
+          },
+          "on_wire_bytes": {
+            "type": "integer",
+            "minimum": 84
+          },
+          "theoretical_pps": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "frame_profile": {
+            "type": "string",
+            "minLength": 5
+          },
+          "notes": {
+            "type": "string",
+            "minLength": 20
+          }
+        }
       }
     }
   }
