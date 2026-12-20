@@ -224,6 +224,10 @@ For BPI-R4 Pro 8X specifically:
 
 The machine-readable assurance-oracle inventory binds each candidate oracle to its evidence class, prerequisites, limitations and forbidden claim promotions.
 
+### 10G downshift and recovery semantics
+
+The vendor guide documents a 10G copper-to-slower-peer transition as a known issue for the 8X and recommends restarting the router in that case. The Luminous test therefore distinguishes (a) unplanned flaps during steady-state traffic from (b) planned link renegotiation after a peer changes speed. Record the negotiated rate, FEC/PCS, time to link-up, error counters and whether a reboot is required. The initial target is recovery within 10 seconds without a full appliance reboot; if the exact PHY/driver tuple cannot do that, record a failed/unsupported capability rather than hiding the limitation.
+
 ### Independent Pro 8X performance observation: baseline only
 
 A May 18, 2026 hands-on review used a vendor image explicitly named for the BPI-R4 Pro 8X. It reports 2.5G-port iperf3 results around 2.3 Gbps send / 2.2 Gbps receive, and 10G copper/fibre results around 9.2 Gbps send / 5.0 Gbps receive with apparent flapping. The same setup reports approximately 11 W idle / 13 W loaded and SoC temperature below 55 °C under stress-ng/passive cooling.
