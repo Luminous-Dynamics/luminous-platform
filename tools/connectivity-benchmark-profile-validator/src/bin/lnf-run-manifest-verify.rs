@@ -537,7 +537,6 @@ fn validate_workloads(manifest: &Value) -> Vec<String> {
     errors
 }
 
-
 fn validate_delivery_contract(manifest: &Value) -> Vec<String> {
     let mut errors = Vec::new();
     let Some(contract) = manifest.get("delivery_contract") else {
@@ -546,12 +545,27 @@ fn validate_delivery_contract(manifest: &Value) -> Vec<String> {
 
     for (field, expected) in [
         ("contract_version", "lnf-delivery-evidence-ladder.v1"),
-        ("sender_envelope_type", "mycelix_desci::authority_delivery::SignedAuthorityDeliveryEnvelope"),
-        ("sender_envelope_source_binding", "mycelix-authority-delivery-envelope"),
-        ("witness_retention_ack_type", "mycelix_desci::authority_epoch::SignedAuthorityDeliveryAcknowledgement"),
-        ("witness_retention_ack_source_binding", "mycelix-authority-witness-ack"),
+        (
+            "sender_envelope_type",
+            "mycelix_desci::authority_delivery::SignedAuthorityDeliveryEnvelope",
+        ),
+        (
+            "sender_envelope_source_binding",
+            "mycelix-authority-delivery-envelope",
+        ),
+        (
+            "witness_retention_ack_type",
+            "mycelix_desci::authority_epoch::SignedAuthorityDeliveryAcknowledgement",
+        ),
+        (
+            "witness_retention_ack_source_binding",
+            "mycelix-authority-witness-ack",
+        ),
         ("transport_delivery_semantics", "at_least_once"),
-        ("same_delivery_id_same_hash", "return_same_persisted_receipt"),
+        (
+            "same_delivery_id_same_hash",
+            "return_same_persisted_receipt",
+        ),
         ("same_delivery_id_different_hash", "reject"),
         ("unknown_outcome_behavior", "retain_pending_and_reconcile"),
     ] {
@@ -563,7 +577,10 @@ fn validate_delivery_contract(manifest: &Value) -> Vec<String> {
     for (field, expected) in [
         ("witness_retention_ack_is_receiver_inbox_acceptance", false),
         ("lower_stage_never_implies_higher", true),
-        ("receiver_acceptance_ack_requires_durable_inbox_commit", true),
+        (
+            "receiver_acceptance_ack_requires_durable_inbox_commit",
+            true,
+        ),
         ("external_effect_requires_independent_evidence", true),
         ("sender_retains_pending_until_receiver_acceptance", true),
     ] {
@@ -577,7 +594,10 @@ fn validate_delivery_contract(manifest: &Value) -> Vec<String> {
         .and_then(Value::as_array)
         .map(|items| items.iter().filter_map(Value::as_str).collect::<Vec<_>>());
     if stages.as_deref() != Some(REQUIRED_RECEIPT_STAGES.as_slice()) {
-        errors.push("delivery_contract/receipt_stages must preserve the exact non-promoting receipt order".to_owned());
+        errors.push(
+            "delivery_contract/receipt_stages must preserve the exact non-promoting receipt order"
+                .to_owned(),
+        );
     }
 
     validate_exact_ids(
@@ -914,15 +934,23 @@ mod tests {
     #[test]
     fn receiver_witness_ack_is_not_application_acceptance() {
         let (schema, mut manifest, profile, root) = fixtures();
-        manifest["delivery_contract"]["witness_retention_ack_is_receiver_inbox_acceptance"] = json!(true);
+        manifest["delivery_contract"]["witness_retention_ack_is_receiver_inbox_acceptance"] =
+            json!(true);
         let errors = validate_manifest(&schema, &manifest, &profile, &root);
-        assert!(errors.iter().any(|error| error.contains("witness_retention_ack_is_receiver_inbox_acceptance")));
+        assert!(
+            errors
+                .iter()
+                .any(|error| error.contains("witness_retention_ack_is_receiver_inbox_acceptance"))
+        );
     }
 
     #[test]
     fn delivery_receipt_order_cannot_be_reversed() {
         let (schema, mut manifest, profile, root) = fixtures();
-        manifest["delivery_contract"]["receipt_stages"].as_array_mut().expect("receipt stages").reverse();
+        manifest["delivery_contract"]["receipt_stages"]
+            .as_array_mut()
+            .expect("receipt stages")
+            .reverse();
         let errors = validate_manifest(&schema, &manifest, &profile, &root);
         assert!(errors.iter().any(|error| error.contains("receipt_stages")));
     }
@@ -930,17 +958,28 @@ mod tests {
     #[test]
     fn receiver_ack_before_durable_inbox_commit_is_rejected() {
         let (schema, mut manifest, profile, root) = fixtures();
-        manifest["delivery_contract"]["receiver_acceptance_ack_requires_durable_inbox_commit"] = json!(false);
+        manifest["delivery_contract"]["receiver_acceptance_ack_requires_durable_inbox_commit"] =
+            json!(false);
         let errors = validate_manifest(&schema, &manifest, &profile, &root);
-        assert!(errors.iter().any(|error| error.contains("receiver_acceptance_ack_requires_durable_inbox_commit")));
+        assert!(
+            errors.iter().any(
+                |error| error.contains("receiver_acceptance_ack_requires_durable_inbox_commit")
+            )
+        );
     }
 
     #[test]
     fn missing_receipt_fault_scenario_is_rejected() {
         let (schema, mut manifest, profile, root) = fixtures();
-        manifest["delivery_contract"]["receipt_scenarios"].as_array_mut().expect("scenarios").pop();
+        manifest["delivery_contract"]["receipt_scenarios"]
+            .as_array_mut()
+            .expect("scenarios")
+            .pop();
         let errors = validate_manifest(&schema, &manifest, &profile, &root);
-        assert!(errors.iter().any(|error| error.contains("delivery_contract.receipt_scenarios")));
+        assert!(
+            errors
+                .iter()
+                .any(|error| error.contains("delivery_contract.receipt_scenarios"))
+        );
     }
-
 }

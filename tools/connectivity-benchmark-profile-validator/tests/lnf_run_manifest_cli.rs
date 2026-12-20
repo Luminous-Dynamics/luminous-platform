@@ -107,7 +107,6 @@ fn cli_accepts_exact_pins_and_rejects_claim_promotion() {
     assert_eq!(report["valid"], json!(false));
 }
 
-
 #[test]
 fn cli_rejects_witness_ack_promotion_and_receipt_reordering() {
     let fixture = Fixture::new();
@@ -115,7 +114,8 @@ fn cli_rejects_witness_ack_promotion_and_receipt_reordering() {
         include_str!("../../../profiles/lnf-e2e-run-manifest-v1.json").as_bytes(),
     )
     .expect("checked-in manifest parses");
-    promoted["delivery_contract"]["witness_retention_ack_is_receiver_inbox_acceptance"] = json!(true);
+    promoted["delivery_contract"]["witness_retention_ack_is_receiver_inbox_acceptance"] =
+        json!(true);
     fixture.write_manifest(&promoted);
     let first = fixture.run();
     assert_eq!(first.status.code(), Some(1));
@@ -127,7 +127,9 @@ fn cli_rejects_witness_ack_promotion_and_receipt_reordering() {
     )
     .expect("checked-in manifest parses");
     reordered["delivery_contract"]["receipt_stages"]
-        .as_array_mut().expect("receipt stages").swap(0, 4);
+        .as_array_mut()
+        .expect("receipt stages")
+        .swap(0, 4);
     fixture.write_manifest(&reordered);
     let second = fixture.run();
     assert_eq!(second.status.code(), Some(1));
