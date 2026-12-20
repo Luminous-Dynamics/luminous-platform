@@ -668,7 +668,13 @@ def _run_test_worker(pattern: str, summary_path: Path) -> int:
     try:
         os.chdir(ROOT)
         loader = unittest.TestLoader()
-        suite = loader.discover(start_dir="tests", pattern=pattern, top_level_dir=".")
+        # Make repository packages importable for tests while keeping discovery
+        # independent of tests/__init__.py. unittest rejects a non-package start
+        # directory when an unrelated top_level_dir is forced above it.
+        root_string = str(ROOT)
+        if root_string not in sys.path:
+            sys.path.insert(0, root_string)
+        suite = loader.discover(start_dir="tests", pattern=pattern)
         result = unittest.TextTestRunner(stream=_DiscardingStream(), verbosity=0).run(suite)
         summary: dict[str, object] = {
             "pattern": pattern,
