@@ -592,6 +592,24 @@
       "target": 0.01,
       "unit": "fraction",
       "conditions": "At least 300 positive fixtures; empirical threshold only."
+    },
+    {
+      "metric": "component-inventory-declaration-completeness",
+      "target": 1,
+      "unit": "fraction_of_identified_or_explicitly_unknown_components",
+      "conditions": "Every physical component that can affect boot, forwarding, policy, recovery, management or measurement is identified or explicitly unknown; not a security percentage."
+    },
+    {
+      "metric": "physical-test-evidence-binding",
+      "target": 1,
+      "unit": "fraction_of_completed_physical_tests_with_digest_bound_raw_evidence",
+      "conditions": "Every completed physical test binds exact hardware/firmware tuple, calibration and raw evidence SHA-256; skipped/not_run/indeterminate remains explicit."
+    },
+    {
+      "metric": "update-interruption-recovery-success",
+      "target": 1,
+      "unit": "fraction_of_preregistered_interruption_points_restored_to_authorized_known_good_state",
+      "conditions": "Power interruption at every update transition on a recoverable unit; report recovery time and all failures; empirical campaign gate, not absolute proof."
     }
   ],
   "comparators": [
@@ -604,7 +622,7 @@
     {
       "name": "Netgate 6100 with pfSense Plus",
       "role": "commercial port-layout/performance reference",
-      "basis": "Netgate publishes two 10G SFP+, four discrete unswitched 2.5G ports and two 1G combo ports. Its page reports 18.50 Gbps L3 iperf3, 6.08 Gbps L3 IMIX, 9.93 Gbps firewall iperf3 with 10k ACLs, 2.73 Gbps firewall IMIX and 1.77 Gbps IPsec AES-GCM-128/QAT. It explicitly identifies pfSense Plus 22.01 as the test software. The 2.5G ports are unswitched, unlike the BPI MxL DSA switch domain; this is a gateway comparator, not a direct L2 switch comparator or matched independent result.",
+      "basis": "Netgate publishes two 10G SFP+, four discrete unswitched 2.5G ports and two 1G combo ports. Its page reports 18.50 Gbps L3 iperf3, 6.08 Gbps L3 IMIX, 9.93 Gbps firewall iperf3 with 10k ACLs, 2.73 Gbps firewall IMIX and 1.77 Gbps IPsec AES-GCM-128/QAT. It explicitly identifies pfSense Plus 22.01 as the test software. The 2.5G ports are unswitched, unlike the BPI MxL DSA switch domain; this is a gateway comparator, not a direct L2 switch comparator or matched independent result. Netgate's current buying page lists the 6100 starting at $1,499; prices and configurations must be frozen on the measurement date.",
       "source_url": "https://shop.netgate.com/products/6100-base-pfsense"
     },
     {
@@ -624,6 +642,12 @@
       "role": "measured-boot/attestation reference",
       "basis": "Use as the hardware-backed attestation development target until BPI-R4 Pro 8X demonstrates its own physical root-of-trust path.",
       "source_url": "https://trustedcomputinggroup.org/resource/tpm-library-specification/"
+    },
+    {
+      "name": "MikroTik CCR2004-1G-12S+2XS",
+      "role": "high-port-density fiber router comparator",
+      "basis": "MikroTik publishes 1x1GbE copper, 12x10G SFP+ and 2x25G SFP28; 4-core ARM64 AL32400 at 1.7GHz, 4GB ECC DDR4, 128MB NAND and dual AC inputs. The vendor states up to 3.4Gbps in a single tunnel and lists a $595 suggested price. Its port density and single-tunnel result are vendor claims; compare BGP, forwarding, IPsec, power, failure recovery and lifecycle with exact traffic/methodology. This is a fiber aggregation/router comparator, not a direct MxL DSA VLAN switch or NGFW peer.",
+      "source_url": "https://mikrotik.com/product/ccr2004_1g_12s_2xs"
     }
   ],
   "receipt_contract": {
