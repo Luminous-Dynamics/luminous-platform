@@ -140,6 +140,19 @@ A timeout after a possible side effect is indeterminate, not failed/no-effect. D
 
 No one profile implies another is complete.
 
+### 3.5 Composition with the existing deployable edge product
+
+This is a **network-appliance architecture/profile**, not a second deployable fleet operations package. The product experience, NixOS composition, local status/diagnostics, offline operation, operator approval, effect boundaries and portable evidence workflow remain owned by [LP-PRODUCT-001 #301](https://github.com/Luminous-Dynamics/luminous-platform/issues/301).
+
+The appliance plugs into the existing #301 product boundary:
+- Nixward/luminous-edge compose the management and operator workstation environment; they are not replaced by another Nix deployment engine.
+- OMSI maps device/profile/receipt evidence and admission; the hardware profile remains the exact board/software/physical qualification owner.
+- Xenia supplies authenticated communications where available; local packet enforcement and local recovery cannot depend on Xenia, Mycelix or a cloud service being online.
+- Sovereign Ops remains the operator/fleet experience where its maturity permits; this document does not introduce a second dashboard, monitoring suite, identity provider, evidence ledger, OTA updater or operations journal.
+- The OpenWrt adapter is read-only first. Any later plan/apply/verify workflow reuses #23's vendor adapter capability registry and the existing broker/participant authority/effect boundary; no autonomous AI or firmware mutation is introduced here.
+
+First demonstrator remains one controlled lab site, one NixOS host, one exact embedded Linux appliance target, local observer and independent receipt verifier. The network appliance profile contributes its exact hardware/firmware and network-behavior evidence. No production router, customer site, live critical-infrastructure mutation or autonomous rollout is in scope for this initial integration.
+
 ## 4. Product requirements that distinguish Luminous
 
 ### 4.1 IPv4/IPv6 behavioral parity
