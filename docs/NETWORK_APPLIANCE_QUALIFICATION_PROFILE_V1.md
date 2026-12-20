@@ -17,6 +17,8 @@ A network appliance is not merely a Linux host with Ethernet ports. It is a coup
 
 The central shift is from “the API accepted the configuration” to **“the exact device demonstrably produced the intended network behavior, under the declared policy, and an independent observer can verify it.”**
 
+The product-family and hardware requirements are detailed in [Luminous Proof-Carrying Network Appliance — Reference Design v0.1](LUMINOUS_PROOF_CARRYING_NETWORK_APPLIANCE_REFERENCE_DESIGN_V0_1.md). That reference deliberately separates edge gateway, 10G gateway/switch and measured-boot assurance roles rather than pretending one candidate SKU satisfies all three.
+
 These must remain separate claims:
 
 - ConfigAccepted
