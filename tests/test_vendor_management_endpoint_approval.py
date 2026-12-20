@@ -51,10 +51,10 @@ class VendorManagementEndpointApprovalTests(unittest.TestCase):
         approval["profile_digest"] = canonical_profile_digest(profile)
         approval["approver_ref"] = "principal:independent-approver"
         approval["allowed_operations"] = ["inventory_read"]
-        approval["signature_scheme_ref"] = "signature-scheme:fixture-v1"
+        approval["signature_scheme_ref"] = "ed25519-rfc8032-luminous-approval-v1"
         approval["signing_key_ref"] = "keyref:fixture-approver-key"
         approval["signed_payload_digest"] = "c" * 64
-        approval["signature_evidence_ref"] = "evidence:synthetic-signature"
+        approval["signature_evidence_ref"] = "sha256:" + ("e" * 64)
         return approval, profile
 
     def test_pending_fixture_is_bound_to_the_frozen_profile(self) -> None:
