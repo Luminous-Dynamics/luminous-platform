@@ -380,6 +380,33 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         target["target"] = 1
         self.assertTrue(any("must retain a zero-event target" in item for item in self.validate(profile)))
 
+    def test_security_advisory_snapshot_requires_three_package_records(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["security_advisory_snapshot"]["package_source_assessments"].pop()
+        self.assertTrue(any("must contain procd, ustream-ssl and libiwinfo" in item for item in self.validate(profile)))
+
+    def test_vendor_procd_cannot_be_claimed_fixed_at_release_1(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        item = next(x for x in profile["security_advisory_snapshot"]["package_source_assessments"] if x["package"] == "procd")
+        item["source_assessment"] = "patched"
+        self.assertTrue(any("must remain recorded in the affected range" in item for item in self.validate(profile)))
+
+    def test_procd_stable_fix_commit_must_match(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        item = next(x for x in profile["security_advisory_snapshot"]["package_source_assessments"] if x["package"] == "procd")
+        item["fixed_stable_branch_commit"] = "0" * 40
+        self.assertTrue(any("stable branch fix reference/version drifted" in item for item in self.validate(profile)))
+
+    def test_vendor_baseline_cannot_pass_production_release_gate_with_unknown_manifest(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["security_advisory_snapshot"]["release_admission"]["current_vendor_baseline_disposition"] = "production ready"
+        self.assertTrue(any("must remain blocked" in item for item in self.validate(profile)))
+
+    def test_high_severity_security_remediation_sla_cannot_be_weakened(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["security_advisory_snapshot"]["remediation_targets"]["high_severity_hours"] = 168
+        self.assertTrue(any("24h critical / 72h high / 14d moderate" in item for item in self.validate(profile)))
+
     def test_assurance_oracle_inventory_requires_exact_six_ids(self) -> None:
         profile = copy.deepcopy(self.profile)
         profile["assurance_oracles"][0]["oracle_id"] = "invented-oracle"
