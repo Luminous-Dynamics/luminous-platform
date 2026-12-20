@@ -248,6 +248,18 @@ This reference design does not create another network stack, firewall, policy en
 
 Standards alignment is not a certification claim. Record exact versions, options, deviations and component applicability.
 
+## 10.1 Multi-oracle assurance strategy
+
+Compose established tools by claim rather than building another network controller:
+
+- **Batfish/PyBatfish** for static reachability and ACL analysis on configuration dialects it supports. Static-model results are conditional on complete, correctly parsed configurations and cannot establish ASIC/PHY behavior.
+- **Containerlab + FRR + Linux namespaces/netem** for emulated routing, convergence, protocol and failure scenarios. Label all outputs emulated.
+- **SuzieQ and OpenConfig gNMI read operations** for read-only runtime observations where the exact adapter/platform is supported. Bind observation time, adapter, parser, source and freshness; do not assume support for the BPI board.
+- **Physical TAP + generator + witnesses** for actual packet behavior on a frozen physical path.
+- **TPM2/RATS/EAT appraisal** for device/component measurements only where a hardware-backed chain exists and each component's coverage is explicit.
+
+There is no majority-vote truth. Independent paths must be checked for shared collector, clock, credentials, parser, power and control-plane dependencies. If two observations share the same failure domain, they are correlated evidence. Disagreement or unknown coverage means indeterminate.
+
 ## 11. Candidate roadmap and decision gates
 
 | Gate | Deliverable | Candidate work |
