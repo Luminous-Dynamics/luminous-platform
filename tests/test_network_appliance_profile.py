@@ -14,6 +14,7 @@ from tools.validate_network_appliance_profile import (
     load_json,
     strict_json_loads,
     validate_profile_data,
+    validate_receipt_data,
 )
 
 
@@ -27,6 +28,131 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         cls.profile_schema = load_json(ROOT / "schemas/network-appliance-qualification-profile-v1.schema.json")
         cls.receipt_schema = load_json(ROOT / "schemas/community-hardware-test-receipt-v1.schema.json")
 
+    def make_receipt(self) -> dict:
+        digest = "a" * 64
+        suite = next(x for x in self.profile["suites"] if x["suite_id"] == "identity-source")
+        test_ids = [x["test_id"] for x in suite["tests"]]
+        return {
+            "schema_version": "luminous.hardware-test-receipt.v1",
+            "record_status": "synthetic_example",
+            "receipt_id": "fixture:network-appliance:receipt-001",
+            "generated_at": "2026-12-20T12:00:00Z",
+            "subject": {
+                "portfolio_item_id": self.profile["portfolio_item_id"],
+                "manufacturer": self.profile["subject"]["manufacturer"],
+                "model": self.profile["subject"]["model"],
+                "hardware_revision": "synthetic-rev-1",
+                "unit_ref": "unit:synthetic-bpi-r4-pro-8x",
+                "unit_identity_method": "synthetic_fixture",
+                "firmware_components": [
+                    {
+                        "component": component_id,
+                        "version": None,
+                        "digest_sha256": None,
+                        "source_url": None,
+                        "openness": "unknown"
+                    }
+                    for component_id in sorted(
+                        item["component_id"] for item in self.profile["trust_inventory"]
+                    )
+                ],
+                "source_manifest_digest": digest
+            },
+            "campaign": {
+                "campaign_id": "campaign:synthetic-001",
+                "suite_id": "identity-source",
+                "suite_version": "1.0.0",
+                "suite_source_revision": "abcdef0123456",
+                "suite_sha256": digest,
+                "runner_source_revision": "abcdef0123456",
+                "runner_sha256": digest,
+                "profile_id": self.profile["profile_id"],
+                "diagnostic_output_format": "json",
+                "diagnostic_format_revision": "1",
+                "parameters_sha256": digest
+            },
+            "environment": {
+                "execution_mode": "vm_simulated",
+                "host_os": "Linux",
+                "kernel_or_runtime": "CPython 3.13.7",
+                "architecture": "x86_64",
+                "deployment_lock_sha256": digest,
+                "network_isolated": True,
+                "operator_ref": "principal:synthetic-test",
+                "location_class": "vm_or_simulator",
+                "instrumentation": [],
+                "conditions": []
+            },
+            "results": [
+                {
+                    "test_id": test_id,
+                    "test_version": "1.0.0",
+                    "status": "not_run",
+                    "expected": "Physical identity evidence is collected.",
+                    "observed_summary": "Not run in synthetic contract fixture.",
+                    "measurements": [],
+                    "evidence_refs": []
+                }
+                for test_id in test_ids
+            ],
+            "overall_disposition": "incomplete",
+            "evidence_class": "vm_simulated",
+            "limitations": ["Synthetic fixture only; no physical hardware was contacted."],
+            "evidence_artifacts": [{
+                "digest_sha256": digest,
+                "media_type": "application/json",
+                "purpose": "synthetic_contract_fixture",
+                "visibility": "public",
+                "redaction_state": "not_sensitive"
+            }],
+            "review_refs": [],
+            "deployment_authorization": "not_conveyed",
+            "maturity_promotion": "none"
+        }
+
+    def make_physical_pass_receipt(self) -> dict:
+        receipt = self.make_receipt()
+        digest = "b" * 64
+        receipt["record_status"] = "community_submission"
+        receipt["subject"]["hardware_revision"] = "PCB-rev-A"
+        receipt["subject"]["unit_ref"] = "unit:privately-retained-reference"
+        receipt["subject"]["unit_identity_method"] = "label_and_visual_inspection"
+        receipt["subject"]["source_manifest_digest"] = digest
+        receipt["campaign"]["suite_sha256"] = digest
+        receipt["campaign"]["runner_sha256"] = digest
+        receipt["campaign"]["suite_source_revision"] = "abcdef0123456"
+        receipt["campaign"]["runner_source_revision"] = "abcdef0123456"
+        receipt["campaign"]["parameters_sha256"] = digest
+        receipt["environment"]["execution_mode"] = "physical_bench"
+        receipt["environment"]["kernel_or_runtime"] = "Linux 6.18"
+        receipt["environment"]["deployment_lock_sha256"] = digest
+        receipt["environment"]["location_class"] = "home_lab"
+        receipt["environment"]["instrumentation"] = [{
+            "instrument_ref": "instrument:calibrated-tap",
+            "instrument_type": "Ethernet TAP and calibrated traffic source",
+            "calibration_state": "current",
+            "calibration_evidence_digest": digest
+        }]
+        receipt["environment"]["conditions"] = [{
+            "name": "ambient_temperature",
+            "value": 22.5,
+            "unit": "C"
+        }]
+        for result in receipt["results"]:
+            result["status"] = "pass"
+            result["observed_summary"] = "Physical identity and image tuple observed."
+            result["evidence_refs"] = [digest]
+        receipt["overall_disposition"] = "pass"
+        receipt["evidence_class"] = "bench_measured"
+        receipt["evidence_artifacts"] = [{
+            "digest_sha256": digest,
+            "media_type": "application/octet-stream",
+            "purpose": "raw_physical_observation",
+            "visibility": "restricted",
+            "redaction_state": "not_reviewed_do_not_publish"
+        }]
+        return receipt
+
     def validate(self, profile=None):
         return validate_profile_data(
             copy.deepcopy(self.profile if profile is None else profile),
@@ -38,6 +164,57 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         self.assertEqual(self.validate(), [])
         self.assertEqual(self.profile["status"], "draft_not_qualified")
         self.assertEqual(self.profile["subject"]["physical_identity_state"], "vendor_documented_only")
+
+    def test_generic_synthetic_receipt_is_bound_and_incomplete(self) -> None:
+        receipt = self.make_receipt()
+        self.assertEqual(validate_receipt_data(receipt, self.receipt_schema, self.profile), [])
+
+    def test_profile_bound_physical_receipt_can_pass_with_full_evidence(self) -> None:
+        receipt = self.make_physical_pass_receipt()
+        self.assertEqual(validate_receipt_data(receipt, self.receipt_schema, self.profile), [])
+
+    def test_synthetic_environment_cannot_pass_a_physical_test(self) -> None:
+        receipt = self.make_receipt()
+        for result in receipt["results"]:
+            result["status"] = "pass"
+            result["evidence_refs"] = ["a" * 64]
+            result["observed_summary"] = "Synthetic test claims physical pass."
+        receipt["overall_disposition"] = "pass"
+        receipt["evidence_class"] = "bench_measured"
+        errors = validate_receipt_data(receipt, self.receipt_schema, self.profile)
+        self.assertTrue(any("cannot pass a physical-only test" in item for item in errors))
+
+    def test_receipt_profile_id_must_match_exactly(self) -> None:
+        receipt = self.make_receipt()
+        receipt["campaign"]["profile_id"] = "different-profile"
+        self.assertTrue(any("campaign.profile_id does not match" in item for item in validate_receipt_data(receipt, self.receipt_schema, self.profile)))
+
+    def test_receipt_suite_cannot_smuggle_a_test_from_another_suite(self) -> None:
+        receipt = self.make_receipt()
+        receipt["results"][0]["test_id"] = "switch-vlan-tag-preservation"
+        self.assertTrue(any("outside the selected suite" in item for item in validate_receipt_data(receipt, self.receipt_schema, self.profile)))
+
+    def test_receipt_pass_requires_every_test_in_suite(self) -> None:
+        receipt = self.make_receipt()
+        receipt["overall_disposition"] = "pass"
+        self.assertTrue(any("explicit result for every test" in item for item in validate_receipt_data(receipt, self.receipt_schema, self.profile)))
+
+    def test_passing_test_must_bind_evidence_artifacts(self) -> None:
+        receipt = self.make_physical_pass_receipt()
+        receipt["results"][0]["evidence_refs"] = ["c" * 64]
+        self.assertTrue(any("absent from evidence_artifacts" in item for item in validate_receipt_data(receipt, self.receipt_schema, self.profile)))
+
+    def test_physical_receipt_must_inventory_all_profile_components(self) -> None:
+        receipt = self.make_physical_pass_receipt()
+        receipt["subject"]["firmware_components"].pop()
+        self.assertTrue(any("firmware inventory does not match" in item for item in validate_receipt_data(receipt, self.receipt_schema, self.profile)))
+
+    def test_receipt_cannot_promote_maturity_or_deployment(self) -> None:
+        receipt = self.make_receipt()
+        receipt["deployment_authorization"] = "authorized"
+        receipt["maturity_promotion"] = "H1"
+        errors = validate_receipt_data(receipt, self.receipt_schema, self.profile)
+        self.assertTrue(errors)
 
     def test_duplicate_json_keys_are_rejected(self) -> None:
         with self.assertRaises(DuplicateJSONKeyError):
