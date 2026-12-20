@@ -37,7 +37,14 @@ Upstream OpenWrt has a distinct Pro 8X image recipe and builds BL2 and BL31/U-Bo
 
 The MxL862xx switch is a separate trust and behavior boundary. fwupd 2.1.10 added MxL862xx support, and LVFS records a Pro 8X MxL86282 update with trusted payload/metadata flags. The firmware is proprietary. The exact CAB and payload bytes, metadata snapshot, target GUID, installed version, signer policy, driver compatibility and rollback behavior still require validation on a physical unit. A trusted distribution path is useful evidence, not measured runtime state.
 
-A concrete failure makes the board valuable as a regression target: OpenWrt issue #25979 documented same-VLAN host-to-host ARP failure on tagged MxL862xx DSA ports while hosts could still reach the router's VLAN interface. PR #26882 merged an egress-tagging fix on 2026-11-25, but its description stated that complete physical regression of the final patch, including mixed-tag behavior, remained pending. The regression must be run on the exact 8X board, kernel, DSA driver and switch firmware selected for the campaign.
+A concrete failure makes the board valuable as a regression target, but the upstream history must be described precisely:
+
+- OpenWrt issue #25979 reported same-VLAN host-to-host ARP failure on tagged MxL862xx DSA user ports on the Pro 8X even though each host could reach the router's VLAN interface. The report covered VLAN 70 and VLAN 250 and used separate physical hosts.
+- An **earlier proposed patch variant** was physically tested by the issue author on a Pro 8X on 2026-10-26: the reported VLAN 70 bidirectional case, VLAN 50 tagged case and untagged LAN case worked, and ASIC configuration was inspected on three ports. This is evidence for that earlier patch variant and test subset only.
+- PR #26882 merged on 2026-11-25 a narrower fix to management-tag handling (management-tag removal constrained to the intended management VID). Its description says the final integrated revision was built for a BPI-R4 Pro 4E. It explicitly listed shared VLAN-aware egress/mixed-tag handling as a separate follow-on patch at that time.
+- Follow-up discussion records a case with an outer 802.1Q tag and inner 802.1ad tag whose egress handling required a later patch revision; hardware testing of that QinQ case was still pending in the cited discussion. The final merged management-tag fix must therefore not be described as a general QinQ or mixed tagged/untagged fix.
+
+**Qualification interpretation:** the issue was closed and a relevant management-tag fix merged, and an earlier patch variant had some physical 8X testing. Neither fact proves the exact current OpenWrt mainline commit + 8X board + MxL firmware tuple passes the complete DSA matrix. Reproduce the original failure class and test mixed tag modes independently on the exact tuple.
 
 ## 3. Component scope: the switch is part of the computer
 
@@ -99,17 +106,15 @@ No public or production network is involved in the initial qualification. Do not
 
 ### 5.2 Switching and VLAN regression
 
-- Same-VLAN unicast, broadcast, multicast and ARP between every relevant port pair.
-- Tagged VLAN forwarding where the DUT has no Layer-3 interface/SVI for that VLAN.
-- Multiple tagged VLANs simultaneously, plus untagged/PVID ingress and egress.
-- Cross-VLAN isolation and port isolation with unauthorized destination witnesses.
-- MAC learning, FDB ageing, MAC moves, flush and table pressure.
-- 802.1Q and, where the board/driver supports it, 802.1ad stacked tags.
-- DSA tagger behavior, bridge offloads, hardware VLAN rules and reboot persistence.
+- Same-VLAN unicast, broadcast, multicast and ARP between every relevant port pair; include VLANs without a gateway SVI.
+- Tagged/tagged, tagged/untagged and untagged/PVID ingress/egress permutations on every DSA user-port role.
+- Multiple concurrent VLANs, cross-VLAN isolation, port isolation, MAC learning/FDB ageing/moves/flush and table pressure.
+- 802.1Q single-tag, 802.1ad single-tag, 802.1Q outer + 802.1ad inner QinQ, and reverse order only where the exact driver/hardware claims support.
+- Runtime VLAN protocol changes, DSA tagger management-tag insertion/removal, LAG membership/failover, bridge offload toggles and reboot persistence.
 - Port link flap, SFP hotplug, combo-port media change, FEC/PCS and autonegotiation.
-- Repeat all critical cases after switch firmware updates and kernel/driver changes.
+- Repeat critical cases after switch firmware update/rollback and kernel/DSA driver changes; freeze each exact tuple as a separate run.
 
-The #25979 regression is specifically considered failed if the router's VLAN interface can be reached but two authorized hosts on distinct switch ports cannot resolve ARP and exchange frames within the same tagged VLAN. A pass requires actual wire-level tag preservation and host-to-host delivery. Cross-VLAN unauthorized delivery must remain zero.
+The #25979 failure signature is specifically reproduced if the router's VLAN interface is reachable but two authorized hosts on distinct switch ports cannot resolve ARP and exchange frames within the same tagged VLAN. The earlier 2026-10-26 8X report applies only to the then-current proposed patch variant and its reported test subset; it does not qualify the later merged PR #26882 revision. A pass requires actual wire-level tag preservation and host-to-host delivery for every declared permutation. Cross-VLAN unauthorized delivery must remain zero. Record the exact patch/commit and whether it contains the separate QinQ/mixed-tag follow-on.
 
 ### 5.3 Routing, firewall and multi-WAN
 
