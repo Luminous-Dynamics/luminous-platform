@@ -528,6 +528,18 @@
           "negative_controls": [
             "Input PSU nameplate or marketing TDP is not measured consumption."
           ]
+        },
+        {
+          "test_id": "performance-10g-link-stability",
+          "execution": "physical_required",
+          "objective": "Qualify both 10G combo pairs in SFP+ and RJ45 modes independently, including link negotiation, FEC/PCS, autonegotiation, link flapping, error counters, one-way and simultaneous bidirectional throughput.",
+          "acceptance": "For each combo pair and each medium, freeze the peer NIC/optic/cable, verify the expected speed and FEC/PCS mode, run at least 10 minutes of simultaneous bidirectional traffic after warm-up, record independent one-way A→B and B→A measurements and counters, and observe zero unplanned link-down/flap events. Meet the profile's packet-rate targets for the declared frame profile or record a failure/limitation; never count both combo members as simultaneous ports.",
+          "negative_controls": [
+            "10G RJ45 or SFP+ negotiates at an unsupported or unexpected speed/FEC mode.",
+            "Large A→B/B→A asymmetry is hidden by aggregate or averaged throughput.",
+            "A link flap, PCS/FEC error burst or retrain is hidden by a short aggregate iperf3 result.",
+            "The RJ45 and SFP+ members of the same combo pair are incorrectly treated as simultaneously active."
+          ]
         }
       ]
     }
@@ -610,6 +622,12 @@
       "target": 1,
       "unit": "fraction_of_preregistered_interruption_points_restored_to_authorized_known_good_state",
       "conditions": "Power interruption at every update transition on a recoverable unit; report recovery time and all failures; empirical campaign gate, not absolute proof."
+    },
+    {
+      "metric": "10g-combo-link-flaps",
+      "target": 0,
+      "unit": "unplanned_link_down_or_retrain_events",
+      "conditions": "Zero unplanned link-down/retrain events during at least 10 minutes of steady-state bidirectional load for each 10G combo-pair medium (SFP+ and RJ45), five independent repetitions per frozen media/configuration tuple."
     }
   ],
   "comparators": [
@@ -757,6 +775,10 @@
     {
       "id": "sovereign-edge-operations-301",
       "uri": "https://github.com/Luminous-Dynamics/luminous-platform/issues/301"
+    },
+    {
+      "id": "independent-8x-benchmark-observation",
+      "uri": "https://interfacinglinux.com/2026/05/18/banana-pi-bpi-r4-pro-build-guide-and-setup-ft-forbidden-openwrt/"
     }
   ],
   "limitations": [
@@ -1297,6 +1319,48 @@
         "unmeasured_component_integrity",
         "universal_appliance_security",
         "runtime_packet_policy_pass"
+      ]
+    }
+  ],
+  "external_observed_baselines": [
+    {
+      "baseline_id": "community-bpi-r4-pro-8x-iperf3-thermal-power-2026-05",
+      "source_title": "Banana Pi BPI-R4 Pro: Build Guide And Setup Ft. Forbidden OpenWRT",
+      "source_url": "https://interfacinglinux.com/2026/05/18/banana-pi-bpi-r4-pro-build-guide-and-setup-ft-forbidden-openwrt/",
+      "publication_date": "2026-05-18",
+      "hardware_identity": "The article's flashing steps use an image file named BPI-R4Pro-8X-BE14-MT76-OpenWRT24.10-DSA-emmc-251229, identifying the tested image as Pro 8X. The exact PCB revision and serial are not reported.",
+      "software_identity": "Banana Pi vendor OpenWrt 24.10 DSA eMMC image, named above; not an upstream release build.",
+      "workload": "iperf3 --bidir; exact server/client CPU, NIC, MTU, stream count, test duration, traffic mix, and aggregation scope are not fully specified.",
+      "reported_observations": {
+        "ethernet_2_5g_gbps": {
+          "send": 2.3,
+          "receive": 2.2,
+          "scope_note": "Reviewer reports 2.3 send and 2.2 receive for the 2.5G ports; per-port and direction aggregation details are not fully specified."
+        },
+        "ethernet_10g_gbps": {
+          "send": 9.2,
+          "receive": 5,
+          "scope_note": "Reviewer reports the 10G copper and fibre paths as asymmetric and describes apparent flapping; exact port, FEC, link negotiation and per-port aggregation details are not fully specified."
+        },
+        "soc_temperature_c": {
+          "upper_reported": 55,
+          "scope_note": "Reviewer states the SoC did not exceed 55 C under stress-ng with passive cooling; ambient temperature and sensor calibration are not provided."
+        },
+        "power_watts": {
+          "idle": 11,
+          "load": 13,
+          "scope_note": "Approximate board/system consumption with seven RJ45 ports, two SFP+ and Wi-Fi 7 card attached; meter calibration, PSU loss and exact load are not specified."
+        }
+      },
+      "evidence_quality": "informal_uncontrolled_external_observation",
+      "admissible_for_formal_ranking": false,
+      "allowed_use": "Use only to motivate explicit link asymmetry, flapping, thermal and energy regression tests; do not combine with formal measurements or compare directly to vendor SOTA figures.",
+      "limitations": [
+        "The article explicitly calls the iperf3 test not scientific.",
+        "The vendor image is a technology-demo build and the reviewer does not recommend it for production.",
+        "No raw PCAP, traffic-generator calibration, NIC/server specifications, MTU, link FEC/PCS state, test duration or run repetitions are supplied.",
+        "Power and temperature observations lack instrument model/calibration, ambient conditions and a fully specified DUT configuration.",
+        "The report predates later upstream support and cleanup; it cannot represent the current upstream kernel/DSA/firmware tuple."
       ]
     }
   ]
