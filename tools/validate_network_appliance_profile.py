@@ -40,6 +40,7 @@ REQUIRED_TEST_IDS = frozenset({
     "performance-tail-latency-under-load",
     "performance-thermal-soak",
     "performance-energy-per-delivered-byte",
+    "performance-10g-link-stability",
 })
 REQUIRED_PHYSICAL_TEST_IDS = frozenset({
     "identity-board-revision",
@@ -61,6 +62,7 @@ REQUIRED_PHYSICAL_TEST_IDS = frozenset({
     "performance-tail-latency-under-load",
     "performance-thermal-soak",
     "performance-energy-per-delivered-byte",
+    "performance-10g-link-stability",
 })
 REQUIRED_PORT_GROUPS = {
     "10g_combo_pairs": (2, True),
@@ -76,6 +78,7 @@ REQUIRED_SUITE_IDS = frozenset({
     "performance-energy",
 })
 REQUIRED_TARGET_METRICS = frozenset({
+    "10g-combo-link-flaps",
     "component-inventory-declaration-completeness",
     "physical-test-evidence-binding",
     "update-interruption-recovery-success",
