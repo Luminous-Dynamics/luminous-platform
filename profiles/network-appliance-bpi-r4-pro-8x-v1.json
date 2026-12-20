@@ -612,12 +612,13 @@
           "test_id": "performance-10g-link-stability",
           "execution": "physical_required",
           "objective": "Qualify both 10G combo pairs in SFP+ and RJ45 modes independently, including link negotiation, FEC/PCS, autonegotiation, link flapping, error counters, one-way and simultaneous bidirectional throughput.",
-          "acceptance": "For each combo pair and each medium, freeze the peer NIC/optic/cable, verify the expected speed and FEC/PCS mode, run at least 10 minutes of simultaneous bidirectional traffic after warm-up, record independent one-way A→B and B→A measurements and counters, and observe zero unplanned link-down/flap events. Meet the profile's packet-rate targets for the declared frame profile or record a failure/limitation; never count both combo members as simultaneous ports.",
+          "acceptance": "For each combo pair and each medium, freeze the peer NIC/optic/cable, verify the expected speed and FEC/PCS mode, run at least 10 minutes of simultaneous bidirectional traffic after warm-up, record independent one-way A→B and B→A measurements and counters, and observe zero unplanned link-down/flap events. On RJ45 mode, also perform planned peer-rate transitions from 10GbE to each supported lower copper speed and back; record autonegotiation, FEC/PCS, link-down/up and counter state. Target link recovery within 10 seconds without a full appliance reboot. If the exact PHY/driver cannot meet that target, mark the transition unsupported or failed for this software tuple and disclose any reboot requirement; do not count a planned transition as a spontaneous flapping event. Meet the profile's packet-rate targets for the declared frame profile or record a failure/limitation; never count both combo members as simultaneous ports.",
           "negative_controls": [
             "10G RJ45 or SFP+ negotiates at an unsupported or unexpected speed/FEC mode.",
             "Large A→B/B→A asymmetry is hidden by aggregate or averaged throughput.",
             "A link flap, PCS/FEC error burst or retrain is hidden by a short aggregate iperf3 result.",
-            "The RJ45 and SFP+ members of the same combo pair are incorrectly treated as simultaneously active."
+            "The RJ45 and SFP+ members of the same combo pair are incorrectly treated as simultaneously active.",
+            "A planned 10GbE-to-lower-speed peer transition leaves stale speed/duplex state, requires an undocumented reboot, or does not recover within the declared transition budget."
           ]
         }
       ]
