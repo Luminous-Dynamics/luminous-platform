@@ -1633,6 +1633,53 @@
       "evidence_quality": "public_source_and_release_lock_review",
       "admissible_for_software_comparison": true,
       "admissible_for_physical_qualification": false
+    },
+    {
+      "baseline_id": "openwrt-main-development-snapshot-2026-12-20",
+      "role": "upstream_os_development_snapshot",
+      "source_repository": "https://github.com/openwrt/openwrt",
+      "source_revision": "cd4969f6e6867d1fe743af8c5cae6cf124bec559",
+      "release": "main snapshot as reviewed 2026-12-20 (not a release tag)",
+      "upstream_base": null,
+      "release_lock": null,
+      "feeds": [],
+      "board_patch_file_count": null,
+      "mxl_patch_series": null,
+      "proprietary_ui": {
+        "present": false,
+        "artifact": null,
+        "version": null,
+        "sha256": null,
+        "license_path": null,
+        "redistribution_status": "not_applicable",
+        "no_ui_build_available": false,
+        "no_ui_functionality": "This OpenWrt source tree does not include the separate BpiRouterOS Web UI/APID."
+      },
+      "licensing_summary": "OpenWrt upstream source tree with package- and component-level licenses retained; build and deployment images require a separately audited source/input closure.",
+      "source_closure": {
+        "upstream_sources_embedded": false,
+        "feeds_embedded": false,
+        "download_cache_embedded": false,
+        "network_fetch_required": true,
+        "go_dependencies_downloaded_during_build": false,
+        "byte_identical_output_claimed": false,
+        "source_delivery_record_present": false,
+        "original_firmware_input_lock_present": false
+      },
+      "test_coverage": {
+        "static_test_paths": [],
+        "test_scope": "Source inspection confirms the BPI-R4 Pro 8X/4E image targets, U-Boot build variants, board upgrade handling and network setup are present at the pinned OpenWrt main commit. This is a source-state observation only.",
+        "physical_board_acceptance": "not_reported_in_this_profile"
+      },
+      "documented_product_limitations": [
+        "Board target and U-Boot image definitions are present in the pinned OpenWrt main snapshot; source presence does not establish a successful build, flashed image or physical board result.",
+        "The current MxL862xx switch support remains represented through Linux backport/pending patch files within OpenWrt; three MxL patches retain DO NOT SUBMIT labels, so this is not equivalent to fully accepted mainline Linux driver support.",
+        "The total current-main MxL patch series count was not independently enumerated in this record and is intentionally not asserted.",
+        "The exact installed MxL862xx firmware, board revision, combo-port behavior, secure-boot chain and physical throughput remain unqualified."
+      ],
+      "evidence_quality": "public_source_revision_pin",
+      "admissible_for_software_comparison": true,
+      "admissible_for_physical_qualification": false
     }
   ]
 }
