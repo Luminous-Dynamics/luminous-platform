@@ -518,18 +518,20 @@ def validate_receipt_data(
         item
         for item in results
         if isinstance(item, dict)
+        and isinstance(item.get("test_id"), str)
         and item.get("test_id") in REQUIRED_PHYSICAL_TEST_IDS
         and item.get("status") == "pass"
     ]
 
-    if physical_passes and execution_mode in synthetic_modes:
+    if physical_passes and isinstance(execution_mode, str) and execution_mode in synthetic_modes:
         _error(errors, "synthetic/static/unit-test environment cannot pass a physical-only test")
     if physical_passes and execution_mode not in physical_modes:
         _error(errors, "physical-only test pass requires physical_bench, field_observation or independent_lab")
     if physical_passes:
         if environment.get("network_isolated") is not True:
             _error(errors, "physical test pass requires an isolated qualification network")
-        if subject.get("unit_identity_method") in {"synthetic_fixture", "unknown", None}:
+        identity_method = subject.get("unit_identity_method")
+        if not isinstance(identity_method, str) or identity_method in {"synthetic_fixture", "unknown"}:
             _error(errors, "physical test pass requires a non-synthetic unit identity method")
         if str(subject.get("hardware_revision", "")).lower() in {"", "unknown", "unknown_until_physical_inspection"}:
             _error(errors, "physical test pass requires an observed hardware revision")
@@ -565,9 +567,9 @@ def validate_receipt_data(
         if not isinstance(result, dict) or result.get("status") != "pass":
             continue
         refs = result.get("evidence_refs", [])
-        if not refs:
+        if not isinstance(refs, list) or not refs:
             _error(errors, f"passing test {result.get('test_id')} has no evidence_refs")
-        elif not set(refs).issubset(artifact_digests):
+        elif not all(isinstance(ref, str) for ref in refs) or not set(refs).issubset(artifact_digests):
             _error(errors, f"passing test {result.get('test_id')} references evidence absent from evidence_artifacts")
 
     if receipt.get("overall_disposition") == "pass":
