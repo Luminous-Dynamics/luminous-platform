@@ -1649,7 +1649,8 @@
         "package_source_assessments",
         "release_admission",
         "remediation_targets",
-        "sources"
+        "sources",
+        "advisories"
       ],
       "properties": {
         "schema_version": {
@@ -1897,6 +1898,86 @@
                 "type": "string"
               },
               "uri": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://"
+              }
+            }
+          }
+        },
+        "advisories": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "package",
+              "severity",
+              "published_on",
+              "title",
+              "affected_range",
+              "vendor_source_version",
+              "source_range_assessment",
+              "image_status",
+              "preconditions",
+              "fix_uri"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^GHSA-[a-z0-9-]+$"
+              },
+              "package": {
+                "type": "string",
+                "enum": [
+                  "procd",
+                  "ustream-ssl",
+                  "libiwinfo"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "moderate",
+                  "high",
+                  "critical"
+                ]
+              },
+              "published_on": {
+                "type": "string",
+                "format": "date"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 15
+              },
+              "affected_range": {
+                "type": "string",
+                "minLength": 10
+              },
+              "vendor_source_version": {
+                "type": "string",
+                "minLength": 5
+              },
+              "source_range_assessment": {
+                "const": "affected"
+              },
+              "image_status": {
+                "type": "string",
+                "enum": [
+                  "not_verified_without_installed_image_manifest",
+                  "package_selected_by_public_8x_configuration_image_manifest_unverified"
+                ]
+              },
+              "preconditions": {
+                "type": "string",
+                "minLength": 50
+              },
+              "fix_uri": {
                 "type": "string",
                 "format": "uri",
                 "pattern": "^https://"
