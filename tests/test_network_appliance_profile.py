@@ -299,6 +299,18 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         profile["line_rate_reference"].pop()
         self.assertTrue(any("cover all 12" in item for item in self.validate(profile)))
 
+    def test_current_openwrt_main_snapshot_is_separate_and_pinned(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        current = next(x for x in profile["software_baselines"] if x["baseline_id"] == "openwrt-main-development-snapshot-2026-12-20")
+        current["source_revision"] = "0" * 40
+        self.assertTrue(any("current-main source revision" in item for item in self.validate(profile)))
+
+    def test_current_openwrt_main_does_not_claim_mainline_mxl_driver(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        current = next(x for x in profile["software_baselines"] if x["baseline_id"] == "openwrt-main-development-snapshot-2026-12-20")
+        current["documented_product_limitations"] = ["Board target present."]
+        self.assertTrue(any("DO NOT SUBMIT" in item and "claim ceiling" in item for item in self.validate(profile)))
+
     def test_software_baselines_require_exact_upstream_and_vendor_refs(self) -> None:
         profile = copy.deepcopy(self.profile)
         profile["software_baselines"].pop()
