@@ -1,6 +1,6 @@
 {
   "schema_version": "luminous.hardware-portfolio.v1",
-  "as_of": "2026-10-10",
+  "as_of": "2026-12-20",
   "register_state": "research_baseline_not_qualified",
   "maturity_contract": "H0-Candidate; H1-Source-reviewed; H2-Buildable; H3-Platform-integrated; H4-Operationally-qualified for a named profile; H5-Deployment-authorized for a named customer/environment. Reference and gap entries cannot be treated as products.",
   "items": [
@@ -982,6 +982,47 @@
         "Compare total cost and supply support with the SG2210MP alternative before selecting the pilot switch."
       ],
       "qualification_evidence_refs": []
+    },
+    {
+      "id": "bpi-r4-pro-8x-v1",
+      "name": "Banana Pi BPI-R4 Pro 8X multi-port gateway/router board",
+      "item_type": "hardware_product_or_board",
+      "category": "branch_gateway",
+      "source_urls": [
+        "https://docs.banana-pi.org/en/BPI-R4_Pro/BananaPi_BPI-R4_Pro",
+        "https://github.com/openwrt/openwrt/blob/main/target/linux/mediatek/image/filogic.mk",
+        "https://github.com/openwrt/openwrt/blob/main/package/boot/uboot-mediatek/Makefile",
+        "https://github.com/mediatek/mtk-openwrt-feeds/blob/main/autobuild/unified/doc/MediaTek_OpenWrt_2512_User_Guide.md",
+        "https://fwupd.org/lvfs/devices/com.maxlinear.mxl862xx.firmware",
+        "https://github.com/openwrt/openwrt/issues/25979",
+        "https://github.com/openwrt/openwrt/pull/26882"
+      ],
+      "source_revision": null,
+      "source_completeness": "product_documentation_reviewed",
+      "license_status": "unknown_or_not_reviewed",
+      "bill_of_materials_status": "partial_or_unknown",
+      "availability_status": "not_verified",
+      "maturity": "H0_CANDIDATE",
+      "deployment_authorization": "not_authorized",
+      "deployment_profile": null,
+      "named_model_or_revision": "BPI-R4 Pro 8X; exact PCB revision, production lot, SoC stepping and installed firmware tuple not yet pinned",
+      "last_checked": "2026-12-20",
+      "observed_evidence": "Banana Pi publishes the 8X as an MT7988A-based multi-port board with 8 GB DDR4, 8 GB eMMC, 256 MB SPI-NAND, two 10G SFP+/RJ45 combo interfaces and four 2.5G LAN ports. Upstream OpenWrt has a distinct 8X image recipe and board-specific BL2 and BL31/U-Boot build artifacts for eMMC, SD/MMC and SPI-NAND. MediaTek documents secure-boot/image-verification capabilities in its official MT7988 U-Boot family, but public evidence does not establish secure-boot provisioning, fuse/key state, anti-rollback or measured boot on a retail Pro 8X. MxL862xx switch firmware has a public fwupd/LVFS trust-metadata path; exact payload-to-device binding, installed firmware, rollback and driver compatibility remain unverified. OpenWrt issue #25979 reported same-VLAN host-to-host ARP failure on tagged MxL862xx DSA ports; PR #26882 merged an egress-tagging fix on 2026-11-25, while the merging PR described complete hardware regression as still pending. These facts make the 8X a worthwhile high-port-count qualification candidate, not an operationally qualified gateway.",
+      "open_blockers": [
+        "Pin exact PCB revision, production lot, SoC stepping, DRAM/storage components and a physically inspected port/PHY/switch inventory.",
+        "Verify exact deployed BL2, BL31/TF-A, U-Boot, boot medium, flash layout, recovery path, immutable trust anchor, key provisioning and secure-boot fuse/OTP enforcement on a physical unit.",
+        "Establish whether measured boot, a hardware-backed fresh quote and an independently replayable event log exist; enumerate switch, PHY, Wi-Fi and recovery components outside the measurement chain.",
+        "Verify MxL862xx LVFS/fwupd metadata and trust chain on the exact device; bind CAB and payload digests to target GUID, installed version, driver compatibility and recovery/rollback behavior.",
+        "Run the merged OpenWrt DSA egress-tagging fix on the exact 8X board/driver/switch-firmware tuple; test same-VLAN host-to-host ARP, tagged VLAN preservation, mixed 802.1Q/802.1ad where supported, inter-VLAN isolation and reboot persistence with independent wire observation.",
+        "Measure RFC 2544/2889-style forwarding and switching performance with a calibrated generator, packet-size sweeps, per-port loss and p99/p99.9 latency; do not infer performance from 10G port labels or aggregate marketing figures.",
+        "Measure idle/load power, thermal stability, watchdog behavior, power-loss update recovery, parts supply, repairability, vendor support and jurisdiction-specific deployment constraints.",
+        "Compare against OpenWrt One and matched supported x86 multi-NIC/TPM2 targets; do not infer production NGFW suitability or hardware-rooted assurance from an open OS or a capable SoC."
+      ],
+      "qualification_evidence_refs": [
+        "https://github.com/Luminous-Dynamics/luminous-platform/issues/71",
+        "https://github.com/Luminous-Dynamics/luminous-platform/pull/58",
+        "https://github.com/Luminous-Dynamics/symthaea/pull/14642"
+      ]
     }
   ]
 }
