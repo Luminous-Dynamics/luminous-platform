@@ -59,6 +59,9 @@ class HardwareDeploymentProfileTests(unittest.TestCase):
     def test_unreviewed_catalogue_gap_cannot_be_a_candidate(self) -> None:
         profile = copy.deepcopy(self.profile)
         component = next(item for item in profile["components"] if item["component_id"] == "identity-authenticators")
+        # Keep only the catalogue's explicit GAP entry so the test remains
+        # valid even when a separate authenticator SKU is promoted to H0.
+        component["catalog_refs"] = ["identity-tokens-readers"]
         component["selection_state"] = "candidate_not_approved"
         self.assertTrue(any("at least one H0_CANDIDATE" in error for error in self.errors(profile)))
 
