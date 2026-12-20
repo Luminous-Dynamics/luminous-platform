@@ -65,6 +65,10 @@ Use calibrated instruments for measured claims. Specify sample sizes and accepta
 
 ## Network-appliance profile
 
+The BPI-R4 Pro 8X candidate profile is validated by a separate, read-only contract workflow: [profile validator](../tools/validate_network_appliance_profile.py), [adversarial tests](../tests/test_network_appliance_profile.py), and [workflow](../.github/workflows/network-appliance-profile.yml). The validator checks the strict JSON Schema, exact 5-suite/19-test inventory, mandatory physical-only tests, complete published port groups, line-rate mathematics, and binding to the generic community hardware receipt schema. It does not qualify hardware or grant deployment authority.
+
+See [Network Appliance Qualification Profile v1](NETWORK_APPLIANCE_QUALIFICATION_PROFILE_V1.md). This continues to reuse the existing hardware receipt and H0–H5 model; it adds no new receipt or maturity scale.
+
 The initial network-appliance profile is documented in [Network Appliance Qualification Profile v1](NETWORK_APPLIANCE_QUALIFICATION_PROFILE_V1.md), with a machine-readable candidate profile at [profiles/network-appliance-bpi-r4-pro-8x-v1.json](../profiles/network-appliance-bpi-r4-pro-8x-v1.json) and strict schema at [network-appliance-qualification-profile-v1.schema.json](../schemas/network-appliance-qualification-profile-v1.schema.json). It reuses the H0-H5 hardware portfolio and this document's community hardware receipt. It adds no independent receipt format or maturity ladder.
 
 The BPI-R4 Pro 8X is an H0 candidate only. The profile defines physical VLAN/DSA regression, performance, component firmware, boot/recovery and power/thermal tests. Vendor-described secure-boot capability, a signed firmware distribution path, upstream software support and draft benchmark targets do not constitute physical qualification.
