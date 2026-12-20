@@ -342,6 +342,19 @@
           "negative_controls": [
             "A package manifest alone does not establish that firmware was loaded."
           ]
+        },
+        {
+          "test_id": "software-baseline-provenance",
+          "execution": "software_only",
+          "objective": "Audit exact firmware/software release baselines, source revisions, feeds, patch/config hashes, switch-driver compatibility workarounds, proprietary artifacts and license boundaries before selecting/building a release.",
+          "acceptance": "Every selected build input has a pinned revision or exact binary digest, license scope and provenance status; network-fetched inputs and missing original firmware locks remain explicit; no proprietary UI/APID is included in a commercial build without written permission; no byte-identical build claim is made without two independent clean builds with matching artifact digests.",
+          "negative_controls": [
+            "An upstream source tag is substituted for the exact vendor release commit/feed pins.",
+            "The three DO-NOT-SUBMIT MxL patches are described as accepted mainline or removed from the release inventory without hardware regression.",
+            "The proprietary bpirouter-ui APK is treated as GPL-covered or freely redistributable.",
+            "A network-dependent build without a complete offline cache is described as hermetic or bit-for-bit reproducible.",
+            "A fake MDIO, scratch-tree U-Boot/DT overlay test or patch-routing script is counted as physical board qualification."
+          ]
         }
       ]
     },
@@ -444,6 +457,19 @@
             "Runtime tag protocol change leaves stale management-tag or customer-tag rules.",
             "Merged management-tag fix is incorrectly assumed to implement the separate QinQ/mixed-tag behavior."
           ]
+        },
+        {
+          "test_id": "switch-combo-media-provisioning",
+          "execution": "physical_required",
+          "objective": "Qualify BPI-R4 Pro 8X WAN and LAN combo-port selection across copper and SFP+ media, U-Boot environment, cold/warm boot, OTA versus full-install transitions and supported link modes.",
+          "acceptance": "For WAN eth1 and LAN mxl_lan4, record r4pro_8x_wan_media and r4pro_8x_lan_media, bootloader revision and selected DT/overlay. Both copper and SFP+ modes survive the documented provisioning path and cold boot without ambiguous/mixed state. An OTA that cannot update an older bootloader is not reported as switching to SFP; require a documented recoverable full-install path. LAN SFP+ must report 2.5G optical modules unsupported rather than silently negotiate them.",
+          "negative_controls": [
+            "U-Boot environment requests SFP but the booted DT/overlay remains copper.",
+            "An OTA on an older bootloader is reported as enabling SFP mode when it has not.",
+            "WAN and LAN selectors are swapped or conflated.",
+            "A 2.5G optical module is treated as supported on the 8X LAN SFP+ path.",
+            "A previous selector value persists unexpectedly across reset or install."
+          ]
         }
       ]
     },
@@ -485,6 +511,33 @@
           "acceptance": "Critical local task set succeeds throughout the 24-hour isolation interval.",
           "negative_controls": [
             "Cloud controller, public DNS, remote IdP or AI unavailable."
+          ]
+        },
+        {
+          "test_id": "routing-ipv6-multiwan-failover",
+          "execution": "physical_required",
+          "objective": "Qualify IPv4 and IPv6 Multi-WAN failover/failback independently, including upstream blackholes with carrier up, RA, DHCPv6 Prefix Delegation, Neighbor Discovery, default routes and DNS reachability.",
+          "acceptance": "The Luminous gateway profile applies equivalent declared failover authorization, segmentation and service objectives to IPv4 and IPv6. Across at least five repetitions per family, primary path loss or upstream blackhole triggers the backup within the declared convergence budget; failback introduces no stale IPv6 default route, RA leak or policy bypass. A product without IPv6 failover fails or remains not_supported for parity; it is not counted as full parity.",
+          "negative_controls": [
+            "IPv4 switches to backup while IPv6 remains routed through the failed primary path.",
+            "Carrier remains up while the primary upstream route is blackholed.",
+            "A stale RA/default route survives failover or failback.",
+            "IPv6 egress bypasses policy enforced for IPv4.",
+            "DNS AAAA resolves but the IPv6 data path is unusable."
+          ]
+        },
+        {
+          "test_id": "routing-dns-policy-and-encrypted-dns",
+          "execution": "physical_required",
+          "objective": "Verify resolver identity, segment-scoped DNS policy and encrypted-DNS bypass behavior for LAN, Guest and IoT clients using a frozen resolver/endpoint corpus.",
+          "acceptance": "Each segment resolves only through its approved resolver path. Unauthorized plaintext DNS on UDP/TCP 53, DoT/DoQ on port 853 and listed known DoH endpoints are blocked or redirected according to policy without blocking the approved resolver. Unknown DoH endpoints or arbitrary HTTPS tunnels remain indeterminate unless an egress allowlist or validated application-aware control covers them; never claim universal DoH blocking from port-853 rules alone. Record resolver outage and failover behavior.",
+          "negative_controls": [
+            "A client bypasses the configured resolver with a public UDP/TCP 53 server.",
+            "A client uses DoT or DoQ on port 853 when policy denies it.",
+            "A client uses a known DoH endpoint over HTTPS and bypasses a policy claiming to block that endpoint.",
+            "Unknown DoH over arbitrary HTTPS is reported blocked without an observable enforcement mechanism.",
+            "Guest/IoT DNS policy is confused with admin/LAN resolver policy.",
+            "Resolver outage silently fails open to an unapproved public resolver."
           ]
         }
       ]
@@ -628,6 +681,30 @@
       "target": 0,
       "unit": "unplanned_link_down_or_retrain_events",
       "conditions": "Zero unplanned link-down/retrain events during at least 10 minutes of steady-state bidirectional load for each 10G combo-pair medium (SFP+ and RJ45), five independent repetitions per frozen media/configuration tuple."
+    },
+    {
+      "metric": "ipv6-multiwan-failover-parity",
+      "target": 1,
+      "unit": "fraction_of_declared_ipv6_failover_scenarios_meeting_ipv4_policy_and_sla",
+      "conditions": "Every preregistered IPv6 failover/failback scenario meets the paired IPv4 policy and convergence budget; unsupported or untested paths are not passes."
+    },
+    {
+      "metric": "dns-policy-enforcement-coverage",
+      "target": 1,
+      "unit": "fraction_of_frozen_declared_dns_policy_cases_enforced",
+      "conditions": "All approved/denied plaintext, DoT/DoQ and known DoH endpoint cases meet the declared policy; unknown encrypted DNS remains indeterminate unless covered by tested egress or allowlist control."
+    },
+    {
+      "metric": "software-source-manifest-completeness",
+      "target": 1,
+      "unit": "fraction_of_release_inputs_with_exact_revision_digest_and_license_provenance",
+      "conditions": "Every code, feed, config, patch, firmware blob, proprietary artifact and toolchain input is revision/digest-bound with license and provenance or explicit unknown."
+    },
+    {
+      "metric": "independent-build-artifact-reproducibility",
+      "target": 1,
+      "unit": "fraction_of_critical_artifacts_with_matching_digest_on_two_independent_clean_builders",
+      "conditions": "Two independent clean offline builds with complete pinned input closure produce matching SHA-256 for every declared critical artifact; this is a Luminous target, not a claim about BpiRouterOS."
     }
   ],
   "comparators": [
@@ -779,6 +856,34 @@
     {
       "id": "independent-8x-benchmark-observation",
       "uri": "https://interfacinglinux.com/2026/05/18/banana-pi-bpi-r4-pro-build-guide-and-setup-ft-forbidden-openwrt/"
+    },
+    {
+      "id": "bpirouteros-v1-6-1-source",
+      "uri": "https://github.com/BPI-SINOVOIP/bpirouteros"
+    },
+    {
+      "id": "bpirouteros-release-input-lock",
+      "uri": "https://github.com/BPI-SINOVOIP/bpirouteros/blob/main/RELEASE-INPUTS.lock.json"
+    },
+    {
+      "id": "bpirouteros-features-limitations",
+      "uri": "https://github.com/BPI-SINOVOIP/bpirouteros/blob/main/FEATURES.md"
+    },
+    {
+      "id": "bpirouteros-combo-port-lifecycle",
+      "uri": "https://github.com/BPI-SINOVOIP/bpirouteros/blob/main/COMBO-PORTS.md"
+    },
+    {
+      "id": "bpirouteros-mxl-driver-upstream",
+      "uri": "https://github.com/BPI-SINOVOIP/bpirouteros/blob/main/patches/bpi-r4-pro/MXL862XX-UPSTREAM.md"
+    },
+    {
+      "id": "bpirouteros-license-boundaries",
+      "uri": "https://github.com/BPI-SINOVOIP/bpirouteros/blob/main/LICENSING.md"
+    },
+    {
+      "id": "bpirouteros-proprietary-ui-license",
+      "uri": "https://github.com/BPI-SINOVOIP/bpirouteros/blob/main/proprietary-artifacts/LICENSE"
     }
   ],
   "limitations": [
@@ -1116,7 +1221,8 @@
         "profile_scope": "device_protocol_test_only",
         "test_ids": [
           "routing-ipv4-ipv6-policy",
-          "wan-failover-and-blackhole"
+          "wan-failover-and-blackhole",
+          "routing-ipv6-multiwan-failover"
         ],
         "uncovered": [
           "This device test cannot prove site-wide IPv6 completeness or rule out unknown tunnels/interfaces.",
@@ -1128,13 +1234,15 @@
         "control_id": "L3-DNS-009",
         "osi_layer": 3,
         "topic": "DNS resolution, resolver identity and query privacy",
-        "profile_scope": "not_covered_by_device_profile",
-        "test_ids": [],
-        "uncovered": [
-          "No DNS resolver identity, DoH/DoT validation, rebinding, plaintext fallback or resolver outage test is in the current appliance suite.",
-          "Resolver owner, allowed paths, fallback and DNSSEC policy must be declared by #499."
+        "profile_scope": "device_protocol_test_only",
+        "test_ids": [
+          "routing-dns-policy-and-encrypted-dns"
         ],
-        "owner": "Deployment resolver operator / NET-OSI-001 #499"
+        "uncovered": [
+          "This test covers only the frozen resolver/endpoint corpus and exact device policy; it cannot prove universal detection/blocking of arbitrary DoH over HTTPS.",
+          "Site-wide resolver inventory, DNSSEC policy, proxy/service paths and all application DNS behaviors remain NET-OSI-001 #499 scope."
+        ],
+        "owner": "Appliance DNS enforcement plus deployment resolver operator / NET-OSI-001 #499"
       }
     ],
     "composition_order": [
@@ -1362,6 +1470,169 @@
         "Power and temperature observations lack instrument model/calibration, ambient conditions and a fully specified DUT configuration.",
         "The report predates later upstream support and cleanup; it cannot represent the current upstream kernel/DSA/firmware tuple."
       ]
+    }
+  ],
+  "software_baselines": [
+    {
+      "baseline_id": "openwrt-upstream-base-v25.12.6",
+      "role": "upstream_os_base_reference",
+      "source_repository": "https://github.com/openwrt/openwrt",
+      "source_revision": "64900e756efa667774214f9c6b17c113222e01f7",
+      "release": "v25.12.6",
+      "upstream_base": null,
+      "release_lock": null,
+      "feeds": [],
+      "board_patch_file_count": null,
+      "mxl_patch_series": null,
+      "proprietary_ui": {
+        "present": false,
+        "artifact": null,
+        "version": null,
+        "sha256": null,
+        "license_path": null,
+        "redistribution_status": "not_applicable",
+        "no_ui_build_available": true,
+        "no_ui_functionality": "No vendor BpiRouter UI/APID is part of this upstream source baseline."
+      },
+      "licensing_summary": "Upstream OpenWrt source distribution; individual packages, kernel, bootloader, firmware and third-party components retain their own declared licenses.",
+      "source_closure": {
+        "upstream_sources_embedded": false,
+        "feeds_embedded": false,
+        "download_cache_embedded": false,
+        "network_fetch_required": true,
+        "go_dependencies_downloaded_during_build": false,
+        "byte_identical_output_claimed": false,
+        "source_delivery_record_present": false,
+        "original_firmware_input_lock_present": false
+      },
+      "test_coverage": {
+        "static_test_paths": [],
+        "test_scope": "Upstream target/build source is identified as a source baseline only.",
+        "physical_board_acceptance": "not_reported_in_this_profile"
+      },
+      "documented_product_limitations": [
+        "This record pins the upstream source revision used as the vendor distribution base; it is not a separately measured upstream firmware image.",
+        "A source target or successful compile does not prove the exact hardware/firmware tuple passes physical qualification."
+      ],
+      "evidence_quality": "public_source_revision_pin",
+      "admissible_for_software_comparison": true,
+      "admissible_for_physical_qualification": false
+    },
+    {
+      "baseline_id": "bpirouteros-v1.6.1",
+      "role": "vendor_reference_distribution",
+      "source_repository": "https://github.com/BPI-SINOVOIP/bpirouteros",
+      "source_revision": "f6efe3b5a4f5df68327fc59a16639f527d349518",
+      "release": "v1.6.1",
+      "upstream_base": {
+        "repository": "https://github.com/openwrt/openwrt",
+        "tag": "v25.12.6",
+        "commit": "64900e756efa667774214f9c6b17c113222e01f7"
+      },
+      "release_lock": {
+        "path": "RELEASE-INPUTS.lock.json",
+        "sha256": "49561d996359ec47527ef6e8520b09e944bae731",
+        "generated_at": "2026-11-23T17:17:36+10:00",
+        "downloads_lock_sha256": "e031891920847ff7af08f44996343f6e62f2aab77ca3c4875d768d9e26a3d664",
+        "pinned_feed_count": 5,
+        "source_delivery_record_present": false,
+        "original_firmware_input_lock_present_in_public_checkout": false
+      },
+      "feeds": [
+        {
+          "name": "packages",
+          "repository": "https://github.com/openwrt/packages",
+          "commit": "093d551675b1119a06ef224d419905e8d6b2af1a"
+        },
+        {
+          "name": "luci",
+          "repository": "https://github.com/openwrt/luci",
+          "commit": "75a306df84a020c57a631ef5b4c02ace56d93387"
+        },
+        {
+          "name": "routing",
+          "repository": "https://github.com/openwrt/routing",
+          "commit": "48c808034414a2112cf9d5261a20a320e8d0d170"
+        },
+        {
+          "name": "telephony",
+          "repository": "https://github.com/openwrt/telephony",
+          "commit": "2618106d5846a4a542fdf5809f0d3ed228ce439b"
+        },
+        {
+          "name": "video",
+          "repository": "https://github.com/openwrt/video",
+          "commit": "094bf58da6682f895255a35a84349a79dab4bf95"
+        }
+      ],
+      "board_patch_file_count": 87,
+      "mxl_patch_series": {
+        "file_count": 41,
+        "upstream_origin_commit": "93cf01b0b6fe169492be255db8613016b9d0c3cd",
+        "upstream_kernel_scope": "Linux 6.12 backport",
+        "do_not_submit_patch_count": 3,
+        "do_not_submit_patches": [
+          {
+            "name": "931-17-760-17-DO-NOT-SUBMIT-net-dsa-mxl862xx-re-introduce-PCE-work.patch",
+            "sha256": "b73e5a38804f0cc5c0cbc02d59673a8c51395cbdeafc506a2a25c375e8201c87",
+            "purpose": "Reintroduces a PCE workaround for legacy switch firmware."
+          },
+          {
+            "name": "931-18-760-18-DO-NOT-SUBMIT-net-dsa-mxl862xx-legacy-SFP-API-fallba.patch",
+            "sha256": "dda14b0c2e5550228df37261ea0179b3bc82b08a8ff1e8d1c105f58c33f35400",
+            "purpose": "Provides a legacy SFP API fallback in the Linux 6.12 backport."
+          },
+          {
+            "name": "931-19-760-19-DO-NOT-SUBMIT-net-dsa-mxl862xx-increase-CMD-timeout.patch",
+            "sha256": "f5a010245922527a0f1669417a4cd7494174614faca73a183f49242129b31f34",
+            "purpose": "Increases the MxL switch command timeout for observed hardware compatibility."
+          }
+        ],
+        "status": "Vendor-carried compatibility/backport series; three explicitly labelled DO-NOT-SUBMIT and not accepted mainline.",
+        "physical_acceptance": "No physical acceptance of the exact release tuple is reported by this profile."
+      },
+      "proprietary_ui": {
+        "present": true,
+        "artifact": "proprietary-artifacts/bpirouter-ui.apk",
+        "version": "1.6.1-r1",
+        "sha256": "aeb8f7181f9f64a667457dcb2c05e2df21e5462d72b3d15a4faf58723bbc0e2e",
+        "license_path": "proprietary-artifacts/LICENSE",
+        "redistribution_status": "prior_written_permission_required_for_redistribution_sublicensing_sale_or_white_label_derivative",
+        "no_ui_build_available": true,
+        "no_ui_functionality": "The no-proprietary-UI build omits the BpiRouter Web interface and APID and does not provide the same product functionality."
+      },
+      "licensing_summary": "Mixed licensing: Linux/kernel patches and scripts/configurations are principally GPL-2.0; U-Boot patches GPL-2.0+; TF-A patches BSD-3-Clause; third-party packages retain upstream licenses; documentation/runbooks/brand and bpirouter-ui APK have separate proprietary or trademark terms. Audit every artifact individually.",
+      "source_closure": {
+        "upstream_sources_embedded": false,
+        "feeds_embedded": false,
+        "download_cache_embedded": false,
+        "network_fetch_required": true,
+        "go_dependencies_downloaded_during_build": true,
+        "byte_identical_output_claimed": false,
+        "source_delivery_record_present": false,
+        "original_firmware_input_lock_present": false
+      },
+      "test_coverage": {
+        "static_test_paths": [
+          "scripts/test-kernel-patch-routing.sh",
+          "scripts/test-8x-combo-media.sh",
+          "scripts/test-mxl862xx-phy-discovery.sh"
+        ],
+        "test_scope": "The combo-media test checks U-Boot environment and DT overlay selection in a scratch tree; the MxL PHY-discovery test uses a fake MDIO bus; patch-routing checks patch application/routing. These are software/source tests, not a physical board result.",
+        "physical_board_acceptance": "not_reported_in_this_profile"
+      },
+      "documented_product_limitations": [
+        "Multi-WAN failover policy is IPv4-only; IPv6 remains available where supported but does not follow the same failover rules.",
+        "Guest/IoT settings can block DoT/DoQ on port 853 but cannot block DNS-over-HTTPS; clients using DoH can bypass those segment DNS settings.",
+        "Tailscale subnet sharing is bidirectional; shared Guest/IoT devices may initiate connections to other shared networks subject to remote policy.",
+        "Device Allow/Block is a management aid based on names/addresses, not proof of device or user identity.",
+        "The vendor guide warns that upgraded configurations retaining the shared factory Wi-Fi password should replace it; do not assume upgrade automatically rotates credentials.",
+        "The 8X WAN and LAN combo ports use separate boot-time U-Boot selectors; on an older bootloader, a full install may be required to enable SFP mode, so OTA alone must not be assumed to change the bootloader or media mode.",
+        "The 8X LAN SFP+ path does not support 2.5G optical modules."
+      ],
+      "evidence_quality": "public_source_and_release_lock_review",
+      "admissible_for_software_comparison": true,
+      "admissible_for_physical_qualification": false
     }
   ]
 }
