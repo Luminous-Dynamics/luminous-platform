@@ -1259,8 +1259,8 @@
     },
     "software_baselines": {
       "type": "array",
-      "minItems": 2,
-      "maxItems": 2,
+      "minItems": 3,
+      "maxItems": 3,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -1293,7 +1293,8 @@
             "type": "string",
             "enum": [
               "upstream_os_base_reference",
-              "vendor_reference_distribution"
+              "vendor_reference_distribution",
+              "upstream_os_development_snapshot"
             ]
           },
           "source_repository": {
