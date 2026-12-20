@@ -83,3 +83,24 @@ button { cursor: pointer; }
   .poster-placeholder { min-height: 150px; }
   .footer { flex-direction: column; }
 }
+
+
+button:focus-visible, input:focus-visible, a:focus-visible {
+  outline: 3px solid #b3d7ff;
+  outline-offset: 3px;
+}
+button:disabled { cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+@media (forced-colors: active) {
+  .work-card, .watchlist-panel, .search-box, .save-button, .clear-button {
+    border: 1px solid CanvasText;
+  }
+  .status-dot, .unknown-dot { outline: 1px solid CanvasText; }
+}
