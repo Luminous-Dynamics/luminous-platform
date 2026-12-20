@@ -106,12 +106,14 @@ This mapping is a composition contract, not a claim that all referenced pull req
 The case must compare each system at the layer it actually owns:
 
 - OPA/Cedar: equivalent policy decisions and policy-language semantics; measure provider enforcement separately.
+- AuthorizationBench: native delegated-scope task semantics; record authorization alignment separately from task completion.
+- SABench: native trace-based authorization and collateral-write oracle; specifically check goal-satisfied runs that still create unauthorized cross-tool side effects.
 - AgentDojo: native prompt/tool-use tasks and attack semantics; add effect observation without changing native scores.
 - ADR-Bench: native enterprise detection/response tasks; do not equate detection/response scores with authorization correctness.
 - NIST agent-identity tenets: design/conformance mapping for linked identities, attenuation, zero standing privilege, and short-lived revocation.
 - OWASP Agentic Applications Top 10: threat-coverage taxonomy, not a numeric score.
 
-Every numerical comparison needs matched task, model, permissions, tools, policy, provider/resource, timeout, retry, observation, and denominator. Native benchmark scores and Luminous-specific effect-boundary measurements remain separate columns.
+Every numerical comparison needs matched task, model, permissions, tools, policy, provider/resource, timeout, retry, observation, and denominator. AuthorizationBench's reported 19.2% out-of-authorization rate and SABench's reported 15.2% collateral-damage rate are external-study baselines only, not Luminous measurements. Native benchmark scores and Luminous-specific effect-boundary measurements remain separate columns.
 
 ## 8. Assurance outcome semantics
 
