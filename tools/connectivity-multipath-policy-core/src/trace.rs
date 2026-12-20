@@ -122,7 +122,6 @@ struct CandidatePath {
 struct SegmentDelivery {
     segment_index: u32,
     bytes: u32,
-    first_arrival_us: u64,
     application_release_us: u64,
 }
 
@@ -266,27 +265,36 @@ fn projected_reorder_bytes(
     already_buffered.saturating_add(u64::from(segment_sizes[current_segment as usize]))
 }
 
+struct SelectionContext<'a> {
+    states: &'a [PathState],
+    transmissions: &'a [TraceTransmission],
+    segment_index: u32,
+    segment_sizes: &'a [u32],
+    reorder_limit: u64,
+    round_robin_cursor: usize,
+}
+
 fn choose_candidate(
     strategy: TraceStrategy,
     candidates: &[CandidatePath],
-    states: &[PathState],
-    transmissions: &[TraceTransmission],
-    segment_index: u32,
-    segment_sizes: &[u32],
-    reorder_limit: u64,
-    round_robin_cursor: usize,
+    context: &SelectionContext<'_>,
 ) -> Option<CandidatePath> {
     match strategy {
         TraceStrategy::MinRtt => candidates.iter().copied().min_by(|left, right| {
-            states[left.index]
+            context.states[left.index]
                 .path
                 .rtt_us
-                .cmp(&states[right.index].path.rtt_us)
+                .cmp(&context.states[right.index].path.rtt_us)
                 .then_with(|| left.arrival_at_us.cmp(&right.arrival_at_us))
-                .then_with(|| states[left.index].path.id.cmp(&states[right.index].path.id))
+                .then_with(|| {
+                    context.states[left.index]
+                        .path
+                        .id
+                        .cmp(&context.states[right.index].path.id)
+                })
         }),
-        TraceStrategy::RoundRobin => (0..states.len())
-            .map(|offset| (round_robin_cursor + offset) % states.len())
+        TraceStrategy::RoundRobin => (0..context.states.len())
+            .map(|offset| (context.round_robin_cursor + offset) % context.states.len())
             .find_map(|index| {
                 candidates
                     .iter()
@@ -297,7 +305,12 @@ fn choose_candidate(
             candidates.iter().copied().min_by(|left, right| {
                 left.arrival_at_us
                     .cmp(&right.arrival_at_us)
-                    .then_with(|| states[left.index].path.id.cmp(&states[right.index].path.id))
+                    .then_with(|| {
+                        context.states[left.index]
+                            .path
+                            .id
+                            .cmp(&context.states[right.index].path.id)
+                    })
             })
         }
         TraceStrategy::ReorderAware => candidates
@@ -305,25 +318,42 @@ fn choose_candidate(
             .copied()
             .filter(|candidate| {
                 projected_reorder_bytes(
-                    transmissions,
-                    segment_sizes,
-                    segment_index,
+                    context.transmissions,
+                    context.segment_sizes,
+                    context.segment_index,
                     candidate.arrival_at_us,
-                ) <= reorder_limit
+                ) <= context.reorder_limit
             })
             .min_by(|left, right| {
                 left.arrival_at_us
                     .cmp(&right.arrival_at_us)
-                    .then_with(|| states[left.index].path.id.cmp(&states[right.index].path.id))
+                    .then_with(|| {
+                        context.states[left.index]
+                            .path
+                            .id
+                            .cmp(&context.states[right.index].path.id)
+                    })
             }),
         TraceStrategy::RedundantDistinctDomains => {
             candidates.iter().copied().min_by(|left, right| {
                 left.arrival_at_us
                     .cmp(&right.arrival_at_us)
-                    .then_with(|| states[left.index].path.id.cmp(&states[right.index].path.id))
+                    .then_with(|| {
+                        context.states[left.index]
+                            .path
+                            .id
+                            .cmp(&context.states[right.index].path.id)
+                    })
             })
         }
     }
+}
+
+#[derive(Default)]
+struct TransmissionLedger {
+    aggregate_cost_used: u64,
+    aggregate_energy_used: u64,
+    records: Vec<TraceTransmission>,
 }
 
 fn record_transmission(
@@ -333,16 +363,14 @@ fn record_transmission(
     segment_index: u32,
     bytes: u32,
     redundant_copy: bool,
-    aggregate_cost_used: &mut u64,
-    aggregate_energy_used: &mut u64,
-    records: &mut Vec<TraceTransmission>,
+    ledger: &mut TransmissionLedger,
 ) -> Option<()> {
     let (cost, energy) = candidate_increment(
         request,
         state,
         bytes,
-        *aggregate_cost_used,
-        *aggregate_energy_used,
+        ledger.aggregate_cost_used,
+        ledger.aggregate_energy_used,
     )?;
     let path_candidate = candidate_path(state, 0, bytes)?;
     let loss = is_lost(trace_request.deterministic_seed, segment_index, &state.path);
@@ -353,13 +381,13 @@ fn record_transmission(
     state.bytes_used = state.bytes_used.checked_add(u64::from(bytes))?;
     state.cost_used = state.cost_used.checked_add(cost)?;
     state.energy_used = state.energy_used.checked_add(energy)?;
-    *aggregate_cost_used = aggregate_cost_used.checked_add(cost)?;
-    *aggregate_energy_used = aggregate_energy_used.checked_add(energy)?;
+    ledger.aggregate_cost_used = ledger.aggregate_cost_used.checked_add(cost)?;
+    ledger.aggregate_energy_used = ledger.aggregate_energy_used.checked_add(energy)?;
     state.transmissions = state.transmissions.checked_add(1)?;
     if loss {
         state.lost_transmissions = state.lost_transmissions.checked_add(1)?;
     }
-    records.push(TraceTransmission {
+    ledger.records.push(TraceTransmission {
         segment_index,
         path_id: state.path.id.clone(),
         send_at_us: path_candidate.send_at_us,
@@ -436,7 +464,6 @@ fn simulate_receiver(
             delivered.push(SegmentDelivery {
                 segment_index: segment,
                 bytes: segment_sizes[segment as usize],
-                first_arrival_us: arrival,
                 application_release_us: arrival,
             });
             next_expected = next_expected.saturating_add(1);
@@ -447,7 +474,6 @@ fn simulate_receiver(
                 delivered.push(SegmentDelivery {
                     segment_index: next_expected,
                     bytes,
-                    first_arrival_us,
                     application_release_us: arrival,
                 });
                 next_expected = next_expected.saturating_add(1);
@@ -541,8 +567,7 @@ pub fn simulate(
     };
 
     let mut round_robin_cursor = 0_usize;
-    let mut aggregate_cost_used = 0_u64;
-    let mut aggregate_energy_used = 0_u64;
+    let mut ledger = TransmissionLedger::default();
     for segment_index in 0..total_segments {
         let bytes = segment_sizes[segment_index as usize];
         let candidates = states
@@ -554,8 +579,8 @@ pub fn simulate(
                     request,
                     state,
                     bytes,
-                    aggregate_cost_used,
-                    aggregate_energy_used,
+                    ledger.aggregate_cost_used,
+                    ledger.aggregate_energy_used,
                 )?;
                 Some(path)
             })
@@ -585,54 +610,46 @@ pub fn simulate(
                 segment_index,
                 bytes,
                 false,
-                &mut aggregate_cost_used,
-                &mut aggregate_energy_used,
-                &mut transmissions,
+                &mut ledger,
             )
             .is_none()
             {
                 return Err(ScheduleError::InternalInvariant);
             }
-            if let Some(second) = second {
-                if candidate_increment(
+            if let Some(second) = second
+                && candidate_increment(
                     request,
                     &states[second.index],
                     bytes,
-                    aggregate_cost_used,
-                    aggregate_energy_used,
+                    ledger.aggregate_cost_used,
+                    ledger.aggregate_energy_used,
                 )
                 .is_some()
-                {
-                    if record_transmission(
-                        request,
-                        trace_request,
-                        &mut states[second.index],
-                        segment_index,
-                        bytes,
-                        true,
-                        &mut aggregate_cost_used,
-                        &mut aggregate_energy_used,
-                        &mut transmissions,
-                    )
-                    .is_none()
-                    {
-                        return Err(ScheduleError::InternalInvariant);
-                    }
-                }
+                && record_transmission(
+                    request,
+                    trace_request,
+                    &mut states[second.index],
+                    segment_index,
+                    bytes,
+                    true,
+                    &mut ledger,
+                )
+                .is_none()
+            {
+                return Err(ScheduleError::InternalInvariant);
             }
             continue;
         }
 
-        let selected = choose_candidate(
-            active_strategy,
-            &candidates,
-            &states,
-            &transmissions,
+        let selection_context = SelectionContext {
+            states: &states,
+            transmissions: &ledger.records,
             segment_index,
-            &segment_sizes,
-            request.reorder_buffer_limit_bytes,
+            segment_sizes: &segment_sizes,
+            reorder_limit: request.reorder_buffer_limit_bytes,
             round_robin_cursor,
-        );
+        };
+        let selected = choose_candidate(active_strategy, &candidates, &selection_context);
         let Some(selected) = selected else {
             continue;
         };
@@ -644,9 +661,7 @@ pub fn simulate(
             segment_index,
             bytes,
             false,
-            &mut aggregate_cost_used,
-            &mut aggregate_energy_used,
-            &mut transmissions,
+            &mut ledger,
         )
         .is_none()
         {
@@ -657,6 +672,7 @@ pub fn simulate(
         }
     }
 
+    let mut transmissions = ledger.records;
     transmissions.sort_by(|left, right| {
         left.segment_index
             .cmp(&right.segment_index)
@@ -1093,12 +1109,12 @@ mod tests {
             received,
             unique_bytes,
             pending,
-            _network_arrivals,
+            network_arrivals,
         ) = simulate_receiver(&transmissions, &[1200, 1200, 1200], 2400, 500_000);
         assert_eq!(received, 3);
         assert_eq!(unique_bytes, 3600);
         assert_eq!(delivered.len(), 3);
-        assert_eq!(delivered[2].first_arrival_us, 20);
+        assert!(network_arrivals.contains(&20));
         assert_eq!(delivered[2].application_release_us, 30);
         assert_eq!(peak, 1200);
         assert_eq!(byte_us, 12_000);
