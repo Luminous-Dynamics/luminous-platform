@@ -45,6 +45,26 @@
       "role": "external federation topology and fault-manifest semantics",
       "source_state": "draft_pr",
       "verification_method": "remote_git_blob_pinned_not_materialized"
+    },
+    {
+      "id": "mycelix-authority-delivery-envelope",
+      "repository": "Luminous-Dynamics/mycelix",
+      "path": "mycelix-desci/src/core/src/authority_delivery.rs",
+      "commit_sha": "a4a3b3c3a5fe207898e8299ae3810c28550fda33",
+      "git_blob_sha": "261fc09b92ba5adb0e3b4b43b3a18665c2673f76",
+      "role": "canonical signed sender-side AuthorityDeliveryEnvelope; reused by DTN transport as opaque payload",
+      "source_state": "main",
+      "verification_method": "remote_git_blob_pinned_not_materialized"
+    },
+    {
+      "id": "mycelix-authority-witness-ack",
+      "repository": "Luminous-Dynamics/mycelix",
+      "path": "mycelix-desci/src/core/src/authority_epoch.rs",
+      "commit_sha": "a4a3b3c3a5fe207898e8299ae3810c28550fda33",
+      "git_blob_sha": "40ee94bdd3d81ef5c5da75c93b58b0dcb1806598",
+      "role": "SignedAuthorityDeliveryAcknowledgement is independent mirror-retention evidence, not receiver inbox acceptance",
+      "source_state": "main",
+      "verification_method": "remote_git_blob_pinned_not_materialized"
     }
   ],
   "selected_benchmarks": [
@@ -155,7 +175,7 @@
       "id": "durable-message",
       "intent": "Messaging",
       "path_semantics": "durable_store_forward",
-      "success_condition": "reference consumer commits each stable message ID at most once using its durable inbox/idempotency transaction; expiry and delivery disposition remain separately observable",
+      "success_condition": "At-least-once transport preserves the exact signed Mycelix delivery ID/hash. Custody acceptance, BP application-agent delivery, receiver inbox durable acceptance, application outcome, and independently verified external effect remain distinct. The receiver emits acceptance only after durable inbox/dedupe commit. Same ID and hash returns the identical stored receipt; same ID with a different hash is rejected. Unknown outcomes remain pending for reconciliation.",
       "raw_payload_capture": false
     }
   ],
@@ -222,5 +242,43 @@
     "production_ready": false,
     "deployment_authorized": false,
     "carrier_equivalence_established": false
+  },
+  "delivery_contract": {
+    "contract_version": "lnf-delivery-evidence-ladder.v1",
+    "sender_envelope_type": "mycelix_desci::authority_delivery::SignedAuthorityDeliveryEnvelope",
+    "sender_envelope_source_binding": "mycelix-authority-delivery-envelope",
+    "witness_retention_ack_type": "mycelix_desci::authority_epoch::SignedAuthorityDeliveryAcknowledgement",
+    "witness_retention_ack_source_binding": "mycelix-authority-witness-ack",
+    "witness_retention_ack_is_receiver_inbox_acceptance": false,
+    "transport_delivery_semantics": "at_least_once",
+    "receipt_stages": [
+      "bpv7_custody_accepted",
+      "bpv7_destination_application_agent_delivery",
+      "receiver_inbox_durable_acceptance",
+      "application_processed_or_rejected",
+      "external_effect_independently_verified"
+    ],
+    "lower_stage_never_implies_higher": true,
+    "receiver_acceptance_ack_requires_durable_inbox_commit": true,
+    "same_delivery_id_same_hash": "return_same_persisted_receipt",
+    "same_delivery_id_different_hash": "reject",
+    "unknown_outcome_behavior": "retain_pending_and_reconcile",
+    "external_effect_requires_independent_evidence": true,
+    "sender_retains_pending_until_receiver_acceptance": true,
+    "receipt_scenarios": [
+      "RCPT-00-CUSTODY-ACCEPT",
+      "RCPT-01-CUSTODY-REJECT-OR-TIMEOUT",
+      "RCPT-02-AGENT-DELIVERY-ONLY",
+      "RCPT-03-RECEIVER-INBOX-COMMIT",
+      "RCPT-04-CRASH-COMMIT-BEFORE-ACK",
+      "RCPT-05-DUPLICATE-SAME-HASH",
+      "RCPT-06-SAME-ID-DIFFERENT-HASH",
+      "RCPT-07-APPLICATION-PROCESSED",
+      "RCPT-08-APPLICATION-REJECTED",
+      "RCPT-09-EXTERNAL-EFFECT-NOT-INFERRED",
+      "RCPT-10-FULL-DISK-NO-ACK",
+      "RCPT-11-STALE-KEY-DURING-PARTITION",
+      "RCPT-12-SEQUENCE-GAP-HELD"
+    ]
   }
 }

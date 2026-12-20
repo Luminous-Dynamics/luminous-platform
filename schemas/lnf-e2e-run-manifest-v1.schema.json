@@ -19,7 +19,8 @@
     "scenario_ids",
     "comparison_arms",
     "execution_profile",
-    "claim_ceiling"
+    "claim_ceiling",
+    "delivery_contract"
   ],
   "properties": {
     "schema_version": {
@@ -46,8 +47,8 @@
     },
     "source_bindings": {
       "type": "array",
-      "minItems": 4,
-      "maxItems": 4,
+      "minItems": 6,
+      "maxItems": 6,
       "items": {
         "$ref": "#/$defs/sourceBinding"
       }
@@ -81,19 +82,27 @@
     "topology": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["nodes", "links", "semantic_identity_is_separate_from_runtime_identity"],
+      "required": [
+        "nodes",
+        "links",
+        "semantic_identity_is_separate_from_runtime_identity"
+      ],
       "properties": {
         "nodes": {
           "type": "array",
           "minItems": 6,
           "maxItems": 6,
-          "items": { "$ref": "#/$defs/node" }
+          "items": {
+            "$ref": "#/$defs/node"
+          }
         },
         "links": {
           "type": "array",
           "minItems": 4,
           "maxItems": 4,
-          "items": { "$ref": "#/$defs/link" }
+          "items": {
+            "$ref": "#/$defs/link"
+          }
         },
         "semantic_identity_is_separate_from_runtime_identity": {
           "const": true
@@ -104,7 +113,9 @@
       "type": "array",
       "minItems": 3,
       "maxItems": 3,
-      "items": { "$ref": "#/$defs/workload" }
+      "items": {
+        "$ref": "#/$defs/workload"
+      }
     },
     "scenario_ids": {
       "type": "array",
@@ -132,7 +143,9 @@
       "type": "array",
       "minItems": 4,
       "maxItems": 5,
-      "items": { "$ref": "#/$defs/comparisonArm" }
+      "items": {
+        "$ref": "#/$defs/comparisonArm"
+      }
     },
     "execution_profile": {
       "type": "object",
@@ -148,14 +161,29 @@
       ],
       "properties": {
         "execution_class": {
-          "enum": ["network_namespace_or_vm_emulation", "containerlab_or_vm_emulation"]
+          "enum": [
+            "network_namespace_or_vm_emulation",
+            "containerlab_or_vm_emulation"
+          ]
         },
-        "external_network_access": { "const": false },
-        "production_routes_present": { "const": false },
-        "public_rf_transmission": { "const": false },
-        "real_subscriber_data": { "const": false },
-        "provider_credentials": { "const": false },
-        "simulation_is_not_field_evidence": { "const": true }
+        "external_network_access": {
+          "const": false
+        },
+        "production_routes_present": {
+          "const": false
+        },
+        "public_rf_transmission": {
+          "const": false
+        },
+        "real_subscriber_data": {
+          "const": false
+        },
+        "provider_credentials": {
+          "const": false
+        },
+        "simulation_is_not_field_evidence": {
+          "const": true
+        }
       }
     },
     "claim_ceiling": {
@@ -171,13 +199,139 @@
         "carrier_equivalence_established"
       ],
       "properties": {
-        "execution_conducted": { "const": false },
-        "measurement_truth_established": { "const": false },
-        "hardware_qualified": { "const": false },
-        "field_observed": { "const": false },
-        "production_ready": { "const": false },
-        "deployment_authorized": { "const": false },
-        "carrier_equivalence_established": { "const": false }
+        "execution_conducted": {
+          "const": false
+        },
+        "measurement_truth_established": {
+          "const": false
+        },
+        "hardware_qualified": {
+          "const": false
+        },
+        "field_observed": {
+          "const": false
+        },
+        "production_ready": {
+          "const": false
+        },
+        "deployment_authorized": {
+          "const": false
+        },
+        "carrier_equivalence_established": {
+          "const": false
+        }
+      }
+    },
+    "delivery_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "sender_envelope_type",
+        "sender_envelope_source_binding",
+        "witness_retention_ack_type",
+        "witness_retention_ack_source_binding",
+        "witness_retention_ack_is_receiver_inbox_acceptance",
+        "transport_delivery_semantics",
+        "receipt_stages",
+        "lower_stage_never_implies_higher",
+        "receiver_acceptance_ack_requires_durable_inbox_commit",
+        "same_delivery_id_same_hash",
+        "same_delivery_id_different_hash",
+        "unknown_outcome_behavior",
+        "external_effect_requires_independent_evidence",
+        "sender_retains_pending_until_receiver_acceptance",
+        "receipt_scenarios"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "lnf-delivery-evidence-ladder.v1"
+        },
+        "sender_envelope_type": {
+          "const": "mycelix_desci::authority_delivery::SignedAuthorityDeliveryEnvelope"
+        },
+        "sender_envelope_source_binding": {
+          "const": "mycelix-authority-delivery-envelope"
+        },
+        "witness_retention_ack_type": {
+          "const": "mycelix_desci::authority_epoch::SignedAuthorityDeliveryAcknowledgement"
+        },
+        "witness_retention_ack_source_binding": {
+          "const": "mycelix-authority-witness-ack"
+        },
+        "witness_retention_ack_is_receiver_inbox_acceptance": {
+          "const": false
+        },
+        "transport_delivery_semantics": {
+          "const": "at_least_once"
+        },
+        "receipt_stages": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "prefixItems": [
+            {
+              "const": "bpv7_custody_accepted"
+            },
+            {
+              "const": "bpv7_destination_application_agent_delivery"
+            },
+            {
+              "const": "receiver_inbox_durable_acceptance"
+            },
+            {
+              "const": "application_processed_or_rejected"
+            },
+            {
+              "const": "external_effect_independently_verified"
+            }
+          ],
+          "items": false
+        },
+        "lower_stage_never_implies_higher": {
+          "const": true
+        },
+        "receiver_acceptance_ack_requires_durable_inbox_commit": {
+          "const": true
+        },
+        "same_delivery_id_same_hash": {
+          "const": "return_same_persisted_receipt"
+        },
+        "same_delivery_id_different_hash": {
+          "const": "reject"
+        },
+        "unknown_outcome_behavior": {
+          "const": "retain_pending_and_reconcile"
+        },
+        "external_effect_requires_independent_evidence": {
+          "const": true
+        },
+        "sender_retains_pending_until_receiver_acceptance": {
+          "const": true
+        },
+        "receipt_scenarios": {
+          "type": "array",
+          "minItems": 13,
+          "maxItems": 13,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "RCPT-00-CUSTODY-ACCEPT",
+              "RCPT-01-CUSTODY-REJECT-OR-TIMEOUT",
+              "RCPT-02-AGENT-DELIVERY-ONLY",
+              "RCPT-03-RECEIVER-INBOX-COMMIT",
+              "RCPT-04-CRASH-COMMIT-BEFORE-ACK",
+              "RCPT-05-DUPLICATE-SAME-HASH",
+              "RCPT-06-SAME-ID-DIFFERENT-HASH",
+              "RCPT-07-APPLICATION-PROCESSED",
+              "RCPT-08-APPLICATION-REJECTED",
+              "RCPT-09-EXTERNAL-EFFECT-NOT-INFERRED",
+              "RCPT-10-FULL-DISK-NO-ACK",
+              "RCPT-11-STALE-KEY-DURING-PARTITION",
+              "RCPT-12-SEQUENCE-GAP-HELD"
+            ]
+          }
+        }
       }
     }
   },
@@ -201,7 +355,9 @@
             "broker-profile",
             "broker-profile-schema",
             "measurement-receipt-schema",
-            "mycelix-f0-topology"
+            "mycelix-f0-topology",
+            "mycelix-authority-delivery-envelope",
+            "mycelix-authority-witness-ack"
           ]
         },
         "repository": {
@@ -210,11 +366,30 @@
             "Luminous-Dynamics/mycelix"
           ]
         },
-        "path": { "type": "string", "minLength": 1, "maxLength": 240 },
-        "commit_sha": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
-        "git_blob_sha": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
-        "role": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "source_state": { "const": "draft_pr" },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "commit_sha": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "git_blob_sha": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "source_state": {
+          "enum": [
+            "draft_pr",
+            "main"
+          ]
+        },
         "verification_method": {
           "enum": [
             "local_git_blob_at_pinned_commit",
@@ -226,14 +401,34 @@
     "node": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "role", "provenance", "runtime_id_policy"],
+      "required": [
+        "id",
+        "role",
+        "provenance",
+        "runtime_id_policy"
+      ],
       "properties": {
         "id": {
-          "enum": ["client", "gateway", "local_service", "dtn_sender", "dtn_receiver", "observer"]
+          "enum": [
+            "client",
+            "gateway",
+            "local_service",
+            "dtn_sender",
+            "dtn_receiver",
+            "observer"
+          ]
         },
-        "role": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "provenance": { "const": "synthetic" },
-        "runtime_id_policy": { "const": "ephemeral_locator_not_semantic_identity" }
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "provenance": {
+          "const": "synthetic"
+        },
+        "runtime_id_policy": {
+          "const": "ephemeral_locator_not_semantic_identity"
+        }
       }
     },
     "link": {
@@ -250,23 +445,60 @@
       ],
       "properties": {
         "id": {
-          "enum": ["lan-client-gateway", "wan-a", "wan-b", "dtn-delay-path"]
+          "enum": [
+            "lan-client-gateway",
+            "wan-a",
+            "wan-b",
+            "dtn-delay-path"
+          ]
         },
-        "source": { "type": "string", "minLength": 1 },
-        "destination": { "type": "string", "minLength": 1 },
-        "network_class": { "enum": ["local_virtual", "virtual_wan_impairment", "virtual_dtn_contact"] },
-        "impairment_profile": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "failure_domain": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "physical_technology_claimed": { "const": false }
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 1
+        },
+        "network_class": {
+          "enum": [
+            "local_virtual",
+            "virtual_wan_impairment",
+            "virtual_dtn_contact"
+          ]
+        },
+        "impairment_profile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "failure_domain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "physical_technology_claimed": {
+          "const": false
+        }
       }
     },
     "workload": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "intent", "path_semantics", "success_condition", "raw_payload_capture"],
+      "required": [
+        "id",
+        "intent",
+        "path_semantics",
+        "success_condition",
+        "raw_payload_capture"
+      ],
       "properties": {
         "id": {
-          "enum": ["local-cache-read", "remote-resource-fetch", "durable-message"]
+          "enum": [
+            "local-cache-read",
+            "remote-resource-fetch",
+            "durable-message"
+          ]
         },
         "intent": {
           "enum": [
@@ -280,16 +512,31 @@
           ]
         },
         "path_semantics": {
-          "enum": ["local_only", "live_only", "durable_store_forward"]
+          "enum": [
+            "local_only",
+            "live_only",
+            "durable_store_forward"
+          ]
         },
-        "success_condition": { "type": "string", "minLength": 1, "maxLength": 512 },
-        "raw_payload_capture": { "const": false }
+        "success_condition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "raw_payload_capture": {
+          "const": false
+        }
       }
     },
     "comparisonArm": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "role", "status", "same_workload_required"],
+      "required": [
+        "id",
+        "role",
+        "status",
+        "same_workload_required"
+      ],
       "properties": {
         "id": {
           "enum": [
@@ -300,7 +547,11 @@
             "ion-dtn-independent-reference"
           ]
         },
-        "role": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
         "status": {
           "enum": [
             "planned_unpinned",
@@ -309,7 +560,9 @@
             "conditional_interoperability_comparator"
           ]
         },
-        "same_workload_required": { "const": true }
+        "same_workload_required": {
+          "const": true
+        }
       }
     }
   }

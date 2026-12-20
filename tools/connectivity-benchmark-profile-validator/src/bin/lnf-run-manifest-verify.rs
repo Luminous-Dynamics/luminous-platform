@@ -28,9 +28,10 @@ struct SourcePin {
     commit: &'static str,
     blob: &'static str,
     verification: &'static str,
+    source_state: &'static str,
 }
 
-const SOURCE_PINS: [SourcePin; 4] = [
+const SOURCE_PINS: [SourcePin; 6] = [
     SourcePin {
         id: "broker-profile",
         repository: "Luminous-Dynamics/luminous-platform",
@@ -38,6 +39,7 @@ const SOURCE_PINS: [SourcePin; 4] = [
         commit: BROKER_COMMIT,
         blob: "2693cc12985d8612d2f86c049862fec4ca800aaf",
         verification: "local_git_blob_at_pinned_commit",
+        source_state: "draft_pr",
     },
     SourcePin {
         id: "broker-profile-schema",
@@ -46,6 +48,7 @@ const SOURCE_PINS: [SourcePin; 4] = [
         commit: BROKER_COMMIT,
         blob: "a3887217b4505fe38e5b25aba8967ed2e79af415",
         verification: "local_git_blob_at_pinned_commit",
+        source_state: "draft_pr",
     },
     SourcePin {
         id: "measurement-receipt-schema",
@@ -54,6 +57,7 @@ const SOURCE_PINS: [SourcePin; 4] = [
         commit: BROKER_COMMIT,
         blob: "1e81ae82d1d9082e4d19ff0ed69f6595a62f55b2",
         verification: "local_git_blob_at_pinned_commit",
+        source_state: "draft_pr",
     },
     SourcePin {
         id: "mycelix-f0-topology",
@@ -62,12 +66,55 @@ const SOURCE_PINS: [SourcePin; 4] = [
         commit: MYCELIX_COMMIT,
         blob: "537c6f299be47565c26d30f294c1518b5e8debb1",
         verification: "remote_git_blob_pinned_not_materialized",
+        source_state: "draft_pr",
+    },
+    SourcePin {
+        id: "mycelix-authority-delivery-envelope",
+        repository: "Luminous-Dynamics/mycelix",
+        path: "mycelix-desci/src/core/src/authority_delivery.rs",
+        commit: "a4a3b3c3a5fe207898e8299ae3810c28550fda33",
+        blob: "261fc09b92ba5adb0e3b4b43b3a18665c2673f76",
+        verification: "remote_git_blob_pinned_not_materialized",
+        source_state: "main",
+    },
+    SourcePin {
+        id: "mycelix-authority-witness-ack",
+        repository: "Luminous-Dynamics/mycelix",
+        path: "mycelix-desci/src/core/src/authority_epoch.rs",
+        commit: "a4a3b3c3a5fe207898e8299ae3810c28550fda33",
+        blob: "40ee94bdd3d81ef5c5da75c93b58b0dcb1806598",
+        verification: "remote_git_blob_pinned_not_materialized",
+        source_state: "main",
     },
 ];
 
 const REQUIRED_SCENARIOS: [&str; 12] = [
     "E2E-00", "E2E-01", "E2E-02", "E2E-03", "E2E-04", "E2E-05", "E2E-06", "E2E-07", "E2E-08",
     "E2E-09", "E2E-10", "E2E-11",
+];
+
+const REQUIRED_DELIVERY_SCENARIOS: [&str; 13] = [
+    "RCPT-00-CUSTODY-ACCEPT",
+    "RCPT-01-CUSTODY-REJECT-OR-TIMEOUT",
+    "RCPT-02-AGENT-DELIVERY-ONLY",
+    "RCPT-03-RECEIVER-INBOX-COMMIT",
+    "RCPT-04-CRASH-COMMIT-BEFORE-ACK",
+    "RCPT-05-DUPLICATE-SAME-HASH",
+    "RCPT-06-SAME-ID-DIFFERENT-HASH",
+    "RCPT-07-APPLICATION-PROCESSED",
+    "RCPT-08-APPLICATION-REJECTED",
+    "RCPT-09-EXTERNAL-EFFECT-NOT-INFERRED",
+    "RCPT-10-FULL-DISK-NO-ACK",
+    "RCPT-11-STALE-KEY-DURING-PARTITION",
+    "RCPT-12-SEQUENCE-GAP-HELD",
+];
+
+const REQUIRED_RECEIPT_STAGES: [&str; 5] = [
+    "bpv7_custody_accepted",
+    "bpv7_destination_application_agent_delivery",
+    "receiver_inbox_durable_acceptance",
+    "application_processed_or_rejected",
+    "external_effect_independently_verified",
 ];
 
 const REQUIRED_NODES: [&str; 6] = [
@@ -246,7 +293,7 @@ fn validate_source_pins(manifest: &Value, repo_root: &Path) -> Vec<String> {
             ("path", pin.path),
             ("commit_sha", pin.commit),
             ("git_blob_sha", pin.blob),
-            ("source_state", "draft_pr"),
+            ("source_state", pin.source_state),
             ("verification_method", pin.verification),
         ] {
             if binding.get(field).and_then(Value::as_str) != Some(expected) {
@@ -490,6 +537,58 @@ fn validate_workloads(manifest: &Value) -> Vec<String> {
     errors
 }
 
+
+fn validate_delivery_contract(manifest: &Value) -> Vec<String> {
+    let mut errors = Vec::new();
+    let Some(contract) = manifest.get("delivery_contract") else {
+        return vec!["delivery_contract is required".to_owned()];
+    };
+
+    for (field, expected) in [
+        ("contract_version", "lnf-delivery-evidence-ladder.v1"),
+        ("sender_envelope_type", "mycelix_desci::authority_delivery::SignedAuthorityDeliveryEnvelope"),
+        ("sender_envelope_source_binding", "mycelix-authority-delivery-envelope"),
+        ("witness_retention_ack_type", "mycelix_desci::authority_epoch::SignedAuthorityDeliveryAcknowledgement"),
+        ("witness_retention_ack_source_binding", "mycelix-authority-witness-ack"),
+        ("transport_delivery_semantics", "at_least_once"),
+        ("same_delivery_id_same_hash", "return_same_persisted_receipt"),
+        ("same_delivery_id_different_hash", "reject"),
+        ("unknown_outcome_behavior", "retain_pending_and_reconcile"),
+    ] {
+        if contract.get(field).and_then(Value::as_str) != Some(expected) {
+            errors.push(format!("delivery_contract/{field} must remain {expected}"));
+        }
+    }
+
+    for (field, expected) in [
+        ("witness_retention_ack_is_receiver_inbox_acceptance", false),
+        ("lower_stage_never_implies_higher", true),
+        ("receiver_acceptance_ack_requires_durable_inbox_commit", true),
+        ("external_effect_requires_independent_evidence", true),
+        ("sender_retains_pending_until_receiver_acceptance", true),
+    ] {
+        if contract.get(field).and_then(Value::as_bool) != Some(expected) {
+            errors.push(format!("delivery_contract/{field} must remain {expected}"));
+        }
+    }
+
+    let stages = contract
+        .get("receipt_stages")
+        .and_then(Value::as_array)
+        .map(|items| items.iter().filter_map(Value::as_str).collect::<Vec<_>>());
+    if stages.as_deref() != Some(REQUIRED_RECEIPT_STAGES.as_slice()) {
+        errors.push("delivery_contract/receipt_stages must preserve the exact non-promoting receipt order".to_owned());
+    }
+
+    validate_exact_ids(
+        contract.get("receipt_scenarios"),
+        "delivery_contract.receipt_scenarios",
+        &REQUIRED_DELIVERY_SCENARIOS,
+        &mut errors,
+    );
+    errors
+}
+
 fn validate_claim_ceiling(manifest: &Value) -> Vec<String> {
     let mut errors = Vec::new();
     let Some(ceiling) = manifest.get("claim_ceiling") else {
@@ -550,6 +649,7 @@ fn validate_manifest(
     errors.extend(validate_benchmarks(manifest, broker_profile));
     errors.extend(validate_topology(manifest));
     errors.extend(validate_workloads(manifest));
+    errors.extend(validate_delivery_contract(manifest));
     errors.extend(validate_claim_ceiling(manifest));
     errors.extend(validate_execution_profile(manifest));
 
@@ -666,6 +766,8 @@ fn main() {
             .get("scenario_ids")
             .and_then(Value::as_array)
             .map_or(0, Vec::len),
+        "delivery_receipt_stage_count": manifest.get("delivery_contract").and_then(|v| v.get("receipt_stages")).and_then(Value::as_array).map_or(0, Vec::len),
+        "delivery_receipt_scenario_count": manifest.get("delivery_contract").and_then(|v| v.get("receipt_scenarios")).and_then(Value::as_array).map_or(0, Vec::len),
         "valid": valid,
         "validation_scope": "draft_manifest_schema_plus_exact_source_pins_plus_campaign_invariants",
         "execution_conducted": false,
@@ -808,4 +910,37 @@ mod tests {
                 .any(|error| error.contains("only local fragment references"))
         );
     }
+
+    #[test]
+    fn receiver_witness_ack_is_not_application_acceptance() {
+        let (schema, mut manifest, profile, root) = fixtures();
+        manifest["delivery_contract"]["witness_retention_ack_is_receiver_inbox_acceptance"] = json!(true);
+        let errors = validate_manifest(&schema, &manifest, &profile, &root);
+        assert!(errors.iter().any(|error| error.contains("witness_retention_ack_is_receiver_inbox_acceptance")));
+    }
+
+    #[test]
+    fn delivery_receipt_order_cannot_be_reversed() {
+        let (schema, mut manifest, profile, root) = fixtures();
+        manifest["delivery_contract"]["receipt_stages"].as_array_mut().expect("receipt stages").reverse();
+        let errors = validate_manifest(&schema, &manifest, &profile, &root);
+        assert!(errors.iter().any(|error| error.contains("receipt_stages")));
+    }
+
+    #[test]
+    fn receiver_ack_before_durable_inbox_commit_is_rejected() {
+        let (schema, mut manifest, profile, root) = fixtures();
+        manifest["delivery_contract"]["receiver_acceptance_ack_requires_durable_inbox_commit"] = json!(false);
+        let errors = validate_manifest(&schema, &manifest, &profile, &root);
+        assert!(errors.iter().any(|error| error.contains("receiver_acceptance_ack_requires_durable_inbox_commit")));
+    }
+
+    #[test]
+    fn missing_receipt_fault_scenario_is_rejected() {
+        let (schema, mut manifest, profile, root) = fixtures();
+        manifest["delivery_contract"]["receipt_scenarios"].as_array_mut().expect("scenarios").pop();
+        let errors = validate_manifest(&schema, &manifest, &profile, &root);
+        assert!(errors.iter().any(|error| error.contains("delivery_contract.receipt_scenarios")));
+    }
+
 }

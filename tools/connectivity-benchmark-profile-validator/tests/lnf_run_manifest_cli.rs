@@ -106,3 +106,31 @@ fn cli_accepts_exact_pins_and_rejects_claim_promotion() {
     let report: Value = serde_json::from_slice(&second.stdout).expect("JSON validation report");
     assert_eq!(report["valid"], json!(false));
 }
+
+
+#[test]
+fn cli_rejects_witness_ack_promotion_and_receipt_reordering() {
+    let fixture = Fixture::new();
+    let mut promoted: Value = serde_json::from_slice(
+        include_str!("../../../profiles/lnf-e2e-run-manifest-v1.json").as_bytes(),
+    )
+    .expect("checked-in manifest parses");
+    promoted["delivery_contract"]["witness_retention_ack_is_receiver_inbox_acceptance"] = json!(true);
+    fixture.write_manifest(&promoted);
+    let first = fixture.run();
+    assert_eq!(first.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&first.stdout).expect("JSON validation report");
+    assert_eq!(report["valid"], json!(false));
+
+    let mut reordered: Value = serde_json::from_slice(
+        include_str!("../../../profiles/lnf-e2e-run-manifest-v1.json").as_bytes(),
+    )
+    .expect("checked-in manifest parses");
+    reordered["delivery_contract"]["receipt_stages"]
+        .as_array_mut().expect("receipt stages").swap(0, 4);
+    fixture.write_manifest(&reordered);
+    let second = fixture.run();
+    assert_eq!(second.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&second.stdout).expect("JSON validation report");
+    assert_eq!(report["valid"], json!(false));
+}
