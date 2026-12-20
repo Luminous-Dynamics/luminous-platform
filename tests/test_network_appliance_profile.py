@@ -391,6 +391,24 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         item["severity"] = "moderate"
         self.assertTrue(any("must retain High severity" in item for item in self.validate(profile)))
 
+    def test_advisory_vendor_version_must_match_package_source_assessment(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        advisory = next(x for x in profile["security_advisory_snapshot"]["advisories"] if x["id"] == "GHSA-43f3-wqwg-9588")
+        advisory["vendor_source_version"] = "2026.12.16~fddb8642"
+        self.assertTrue(any("must match the package-source assessment" in item for item in self.validate(profile)))
+
+    def test_advisory_uri_must_be_canonical(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        advisory = next(x for x in profile["security_advisory_snapshot"]["advisories"] if x["id"] == "GHSA-prm4-4v9v-r56r")
+        advisory["advisory_uri"] = "https://example.invalid/advisory"
+        self.assertTrue(any("must retain its canonical upstream advisory URI" in item for item in self.validate(profile)))
+
+    def test_ustream_current_main_fix_commit_must_be_pinned(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        package = next(x for x in profile["security_advisory_snapshot"]["package_source_assessments"] if x["package"] == "ustream-ssl")
+        package["fixed_current_main_commit"] = "0" * 40
+        self.assertTrue(any("fixed source" in item for item in self.validate(profile)))
+
     def test_vendor_source_assessment_cannot_be_claimed_patched_without_evidence(self) -> None:
         profile = copy.deepcopy(self.profile)
         item = next(x for x in profile["security_advisory_snapshot"]["advisories"] if x["id"] == "GHSA-mj72-jhc6-x82j")
