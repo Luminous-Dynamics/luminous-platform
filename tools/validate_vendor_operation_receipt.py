@@ -99,7 +99,7 @@ def receipt_errors(receipt: dict[str, Any], schema: dict[str, Any]) -> list[str]
         if auth["authorized_prestate_digest"] != intent["prestate_digest"]:
             errors.append("$.authorization must bind to the exact intent.prestate_digest")
         if auth["authorized_prestate_max_age_seconds"] != intent["prestate_max_age_seconds"]:
-            errors.append("$.authorization must bind to the exact intent.prestate_max_age_seconds")
+            errors.append("$.authorization.authorized_prestate_max_age_seconds must bind to $.intent.prestate_max_age_seconds")
         if auth["authorized_policy_revision"] != intent["policy_revision"]:
             errors.append("$.authorization must bind to the exact intent.policy_revision")
         if auth["authorized_profile_digest"] != intent["profile_digest"]:
