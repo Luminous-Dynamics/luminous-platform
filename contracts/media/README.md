@@ -37,3 +37,13 @@ python3 contracts/media/check_contracts.py
 ```
 
 This is a focused smoke test, not a full JSON Schema Draft 2020-12 validator. Use a conforming JSON Schema validator for complete schema validation and provider adapters for real integration conformance.
+
+## Display evidence receipt smoke checks
+
+Run the dependency-free evidence-class checks with:
+
+```bash
+python3 contracts/media/check_display_receipt.py
+```
+
+This checks that hardware evidence requires device/instrument metadata and raw observation digests, and that the synthetic display fixture is explicitly simulated and inconclusive. It is not a full JSON Schema validator or a calibration certification.
