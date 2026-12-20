@@ -1,0 +1,244 @@
+# Network Appliance Qualification Profile v1
+
+**State:** research profile and proposed test plan; no physical board or appliance has been qualified.  
+**Created:** 2026-12-20  
+**Primary candidate:** BPI-R4 Pro 8X, recorded as H0 only in the hardware portfolio.  
+**Receipt:** reuse the existing community hardware test receipt; this document does not define a competing receipt or maturity system.  
+**Parent work:** [Community hardware qualification PR #58](https://github.com/Luminous-Dynamics/luminous-platform/pull/58), [open-hardware gateway issue #71](https://github.com/Luminous-Dynamics/luminous-platform/issues/71), [Connectivity Commons gateway issue #61](https://github.com/Luminous-Dynamics/luminous-platform/issues/61), [firmware assurance PR #55](https://github.com/Luminous-Dynamics/luminous-platform/pull/55).
+
+## 1. Product thesis: prove the network, not the configuration
+
+A network appliance is not merely a Linux host with Ethernet ports. It is a coupled system:
+
+1. **Physical forwarding:** switch ASIC, CPU/NPU path, NIC, PHY, optics, radio and board routing.
+2. **Policy and control:** L2/L3 configuration, firewall, routing, QoS, multi-WAN, management and recovery.
+3. **Component lifecycle:** BootROM, bootloader, OS, switch/PHY/Wi-Fi firmware, provisioning, signing, rollback and recovery.
+4. **Evidence:** independent packet observation, component identity, test provenance, calibrated measurements and operator-authorized action records.
+
+The central shift is from “the API accepted the configuration” to **“the exact device demonstrably produced the intended network behavior, under the declared policy, and an independent observer can verify it.”**
+
+These must remain separate claims:
+
+- ConfigAccepted
+- DeviceStateObserved
+- NetworkBehaviorVerified
+- FabricContinuityQualified
+- ComponentLifecycleQualified
+- IndependentlyReviewed
+- DeploymentAuthorized
+
+None implies the next. The device does not become trusted because the management API reports success; an LLM recommendation, signed JSON receipt or popular community report cannot authorize deployment.
+
+## 2. Why the BPI-R4 Pro 8X is a candidate, not a selection
+
+The hardware register records this board as H0_CANDIDATE and not authorized. Vendor documentation lists an MT7988A, 8 GB DDR4, 8 GB eMMC, 256 MB SPI-NAND, two 10G SFP+/RJ45 combo interfaces and four 2.5G RJ45 LAN ports. The two members of a combo pair cannot be used simultaneously; the exact physical board, PCB revision and component population must still be inspected.
+
+Upstream OpenWrt has a distinct Pro 8X image recipe and builds BL2 and BL31/U-Boot artifacts for eMMC, SD/MMC and SPI-NAND paths. This establishes a build composition, not the secure-boot state of a retail unit. MediaTek documents secure-boot and image-verification capabilities in its MT7988 bootloader family, but this does not prove that a specific BPI-R4 Pro 8X has production keys provisioned, a fuse-anchored trust root, anti-rollback, measured boot or authenticated recovery.
+
+The MxL862xx switch is a separate trust and behavior boundary. fwupd 2.1.10 added MxL862xx support, and LVFS records a Pro 8X MxL86282 update with trusted payload/metadata flags. The firmware is proprietary. The exact CAB and payload bytes, metadata snapshot, target GUID, installed version, signer policy, driver compatibility and rollback behavior still require validation on a physical unit. A trusted distribution path is useful evidence, not measured runtime state.
+
+A concrete failure makes the board valuable as a regression target: OpenWrt issue #25979 documented same-VLAN host-to-host ARP failure on tagged MxL862xx DSA ports while hosts could still reach the router's VLAN interface. PR #26882 merged an egress-tagging fix on 2026-11-25, but its description stated that complete physical regression of the final patch, including mixed-tag behavior, remained pending. The regression must be run on the exact 8X board, kernel, DSA driver and switch firmware selected for the campaign.
+
+## 3. Component scope: the switch is part of the computer
+
+The component inventory must include, at minimum:
+
+- SoC BootROM and key/fuse state;
+- BL2, BL31/TF-A, U-Boot, TEE if present and boot-media variants;
+- eMMC, SPI-NAND, SD boot/recovery media and partition layout;
+- kernel, device tree, root filesystem, packages and immutable image identity;
+- MxL862xx switch firmware, DSA driver, tagger, bridge offloads and hardware tables;
+- every Ethernet PHY, SFP module, retimer/mux and combo-port path;
+- radio module, calibration tables, Wi-Fi firmware and WED/packet offload firmware if installed;
+- watchdog, reset path, power controller, EEPROM and any board controller;
+- UART/JTAG/debug access and factory provisioning path;
+- external WAN modem/ONT/Starlink Ethernet adapter where included in a deployment profile.
+
+For each component, record identity, firmware version and digest, source/release, license, signer/metadata state, update path, rollback behavior, recovery path, measurement source, and coverage state. Use the existing receipt and firmware-assurance contracts. Do not create a new “secure appliance percentage.”
+
+The coverage vocabulary is deliberately non-collapsible:
+- measured;
+- authenticated but not measured;
+- source-observed;
+- vendor-documented;
+- observed only;
+- unknown;
+- not supported;
+- not exercised.
+
+A component that can rewrite forwarding state, downgrade firmware, change port isolation or alter the boot path is security-critical even if the operating system is measured.
+
+## 4. Qualification topology
+
+Use an isolated testbed with:
+- the exact DUT and a photographed/private-recorded hardware identity;
+- two independent traffic-generator hosts, one on each side of the forwarding path;
+- witness hosts on every relevant access port and VLAN;
+- passive Ethernet TAPs or a validated mirror path at ingress and egress;
+- an out-of-band serial/recovery console;
+- a separate verifier/evidence collector;
+- synchronized clocks and an append-only evidence archive;
+- a calibrated power meter and temperature probes for physical energy/thermal claims.
+
+First test the generator-to-generator bypass path. The traffic source, receiver, NICs, cables, optics and intermediate links must exceed the intended offered load. A saturated generator or observability path invalidates the DUT result.
+
+Host packet captures alone are insufficient for VLAN-tag qualification where NIC hardware offload can remove or reconstruct VLAN headers. Observe the wire with a TAP, or disable/account for offloads and disclose the observation point.
+
+No public or production network is involved in the initial qualification. Do not perform destructive fuse programming. Do not flash a different bootloader family during initial discovery. Physical power interruption requires a recoverable or sacrificial unit and an approved recovery procedure.
+
+## 5. Mandatory test suites
+
+### 5.1 Identity, source and configuration
+
+- Verify board model, PCB revision, SoC stepping, memory, storage, switch, PHY, radio and port map.
+- Capture bootloader versions, boot medium, flash layout, OpenWrt release/commit, build configuration and full package inventory.
+- Pin kernel, device tree, switch/PHY/radio firmware, driver and package digests.
+- Capture interface capabilities, link modes, flow-offload state, IRQ/RSS mapping, CPU governor, thermal state and port pairing.
+- Reproduce the same declarative configuration after factory reset and restore.
+- Mark every unavailable identity or component as unknown; do not infer it from a family datasheet.
+
+### 5.2 Switching and VLAN regression
+
+- Same-VLAN unicast, broadcast, multicast and ARP between every relevant port pair.
+- Tagged VLAN forwarding where the DUT has no Layer-3 interface/SVI for that VLAN.
+- Multiple tagged VLANs simultaneously, plus untagged/PVID ingress and egress.
+- Cross-VLAN isolation and port isolation with unauthorized destination witnesses.
+- MAC learning, FDB ageing, MAC moves, flush and table pressure.
+- 802.1Q and, where the board/driver supports it, 802.1ad stacked tags.
+- DSA tagger behavior, bridge offloads, hardware VLAN rules and reboot persistence.
+- Port link flap, SFP hotplug, combo-port media change, FEC/PCS and autonegotiation.
+- Repeat all critical cases after switch firmware updates and kernel/driver changes.
+
+The #25979 regression is specifically considered failed if the router's VLAN interface can be reached but two authorized hosts on distinct switch ports cannot resolve ARP and exchange frames within the same tagged VLAN. A pass requires actual wire-level tag preservation and host-to-host delivery. Cross-VLAN unauthorized delivery must remain zero.
+
+### 5.3 Routing, firewall and multi-WAN
+
+- IPv4 and IPv6 route correctness, ARP/ND, DHCP/DHCPv6, DNS relay, RA and PMTU.
+- Stateful firewall behavior, source validation, ACL ordering, NAT and conntrack behavior.
+- Fragmentation, asymmetric flows, many independent five-tuples and connection churn.
+- WAN loss, WAN recovery, upstream blackhole, DNS failure, default-route change and gateway restart.
+- Failover with new sessions and existing sessions reported separately; do not claim seamless session continuity unless measured.
+- Management-plane access from authorized and unauthorized zones.
+- Local service reachability when all WAN links and external DNS are removed.
+
+### 5.4 Security and lifecycle
+
+- Enumerate BootROM to mutable boot stages and recovery paths.
+- Verify key hierarchy, key provisioning, secure-boot enforcement and anti-rollback on the physical board.
+- Test unsigned, modified, wrong-key, wrong-device and stale-but-signed images on recoverable hardware.
+- Verify the actual MxL firmware update metadata/payload, target identity, installed version and driver compatibility.
+- Test wrong-device firmware, altered bytes, downgrade, interrupted update and recovery.
+- Capture hardware-backed, nonce-fresh measured-boot evidence where the exact board supports it; replay event logs independently.
+- Explicitly disclose switch, PHY, radio, offload and recovery components not measured by the root-of-trust chain.
+
+A QEMU/software TPM result may validate protocol handling and negative fixtures; it cannot pass a physical root-of-trust gate.
+
+## 6. Benchmark targets and how to compare
+
+Targets below are **proposed gates**, not measured results. They apply only when the feature and hardware path are present in the profile.
+
+| Dimension | Initial target | Required reporting |
+|---|---|---|
+| 1518-byte L2 forwarding | At least 99% of theoretical line rate per full-duplex tested port | Per-port and aggregate, loss, latency, direction and topology |
+| 64-byte L2 forwarding | At least 90% of theoretical packet rate for an ASIC-offloaded switching profile | Mpps, CPU, queue drops and loss |
+| Routed/firewall throughput | At least 95% of the matched reference under the same enabled features | IPv4/IPv6, ACL count, NAT, connection count and packet mix |
+| Latency | p50/p95/p99/p99.9 at 50%, 80% and 95% offered load; target no more than 5 ms p99 for the declared local gateway profile | Empty-path baseline, jitter, loss and queue state |
+| Unauthorized VLAN delivery | Zero packets in the preregistered negative corpus | Wire capture digest and witness matrix |
+| WAN failover | At most 3 s for new sessions in the declared simple failover profile; stretch target 1 s | Recovery CDF, packet loss and old/new session behavior |
+| Local continuity | 100% of critical declared local tasks remain available during a 24 h WAN-isolated run | Explicit service task denominator and power assumptions |
+| Thermal stability | Less than 5% throughput degradation across a 2 h sustained run | Ambient, sensor location, fan/airflow and CPU/ASIC state |
+| Power efficiency | Report idle W and joules per successfully forwarded GB for every feature profile | Throughput, latency, loss and measurement boundary |
+| Update/lifecycle | All invalid-target, corrupted, unauthorized and prohibited rollback attempts rejected | Exact payload, metadata, key, target and recovery evidence |
+| Assurance verifier | Zero false acceptance across at least 3,000 hard negatives; no more than 1% false rejection across at least 300 positives | Frozen corpus digest, class coverage, toolchain and independent oracle |
+
+Performance results must use RFC 2544 forwarding methodology where appropriate and RFC 2889 switching methodology. Use RFC 9411 and NetSecOPEN methodology only for a genuine inline NGFW/NGIPS profile with the relevant security features enabled. TRex and DPDK DTS are possible traffic-generation/test orchestration tools; pin exact versions and preserve independent wire observations.
+
+Do not create a single scalar SOTA score. Maintain a Pareto frontier across throughput, tail latency, loss, threat efficacy, energy, component coverage, recovery time, repairability and total cost of ownership. No throughput gain can compensate for a VLAN leak, invalid update acceptance or unrecoverable boot path.
+
+### Industry comparators
+
+- **OpenWrt One 1:** open-source branch-edge reference with a different interface class; useful for software/control-plane comparison, not a 10G peer.
+- **Netgate 6100 / pfSense Plus:** a close commercial port-layout comparator. Netgate publishes two 10G SFP+, four 2.5G unswitched ports and two 1G combo ports, with published figures including 18.50 Gbps L3 iperf3, 6.08 Gbps L3 IMIX, 9.93 Gbps firewall iperf3 using 10k ACLs, 2.73 Gbps firewall IMIX, and 1.77 Gbps IPsec using AES-GCM-128/QAT. The same vendor page identifies these as pfSense Plus 22.01 results. They are an external reference, not an apples-to-apples result; reproduce a matched profile before drawing conclusions.
+- **FortiGate 90G:** enterprise NGFW/SD-WAN reference. Fortinet describes integrated SD-WAN and ZTNA enforcement with FortiGuard security services. Compare under RFC 9411 with security services enabled, including efficacy, performance, support lifecycle and total cost; raw L3 routing is not a substitute.
+- **SONiC/SAI platforms:** data-centre switching reference for control-plane/ASIC portability and high-scale switch management. They are not a drop-in reference for a small ARM gateway; compare only a matching switching role and exact supported platform.
+- **x86 plus physical TPM2:** reference architecture for measured-boot and independent attestation experiments until the BPI Pro 8X demonstrates its own hardware-backed measurement chain.
+
+Published vendor figures use different traffic profiles, feature sets, versions and testbeds. Do not rank them directly against Luminous measurements unless the test is genuinely matched. The competitive opportunity is not to claim a cheap board can outperform enterprise NGFW silicon; it is to deliver transparent, independently reproducible behavior, lifecycle evidence, repairability and operator sovereignty at a competitive cost.
+
+## 7. Paradigm-shift work programme
+
+### A. Proof-carrying network changes
+
+Before every network mutation:
+1. capture exact device identity and fresh pre-state;
+2. compute and review a versioned desired-state diff and affected-path graph;
+3. require operator authority bound to target, action digest, pre-state, policy and expiry;
+4. apply through the canonical executor only;
+5. independently observe post-state and actual packet behavior;
+6. emit a receipt with artifacts and limitations;
+7. stop or enter recovery on indeterminate effects.
+
+A configuration API acknowledgement is not an effect receipt. A route table is not a packet witness. A signed receipt is not the truth of the physical observation it describes.
+
+### B. Local autonomy, not cloud dependence
+
+The site should continue critical local routing, DHCP/DNS where locally hosted, management recovery and declared local services when WAN, cloud management, federation or AI is unavailable. Multi-WAN is a replaceable link contract; it is not a guarantee that all sessions survive a path change.
+
+### C. Component-aware trust
+
+A measured root filesystem is insufficient if an unmeasured switch firmware or PHY can change forwarding. Extend the component graph to every independently updatable or behavior-changing component and disclose uncovered components.
+
+### D. Deterministic fast path, advisory intelligence
+
+Symthaea can advise on anomalies, route choices, congestion and diagnostics with calibrated uncertainty and abstention. Deterministic policy and device-local mechanisms enforce hard constraints. Symthaea cannot authorize its own recommendations or sit on the essential packet-forwarding path. Mycelix may carry provenance, witness and dispute references but is not ground truth by consensus or a real-time forwarding dependency.
+
+### E. Repairable, economically useful networking
+
+Optimize cost per active household/site with a declared service level, not only price per device or headline bandwidth. Report power, service downtime, backhaul cost, repair time, replacement availability, spares and local service path. Preserve local services during upstream outages.
+
+## 8. Integration and ownership
+
+- **Luminous Platform:** named hardware/deployment profile, hardware register and operator workflow.
+- **Community hardware receipt:** evidence format for exact subject, campaign, runner, environment, results, artifacts and limitations.
+- **Firmware assurance:** claim graph for artifact integrity, signature, authorization, compatibility, revocation, freshness, anti-rollback, effect and recovery.
+- **LNF:** connectivity, WAN link selection, fairness, multi-path scheduling and local-first service continuity. Do not duplicate its transport or queue models in the appliance profile.
+- **Nixward:** canonical host transaction and recovery boundary for supported NixOS nodes; no generic arbitrary router flasher.
+- **Sovereign Ops:** operator approval and workflow, not a second privileged executor.
+- **Symthaea:** advisory diagnostics only.
+- **Mycelix:** privacy-safe provenance/witness layer only; secrets and sensitive customer topology stay out of shared public storage.
+- **Luminous Edge:** composition and deployment profile; composition does not promote imported hardware maturity.
+
+## 9. Gate sequence
+
+- **N0 — Source intake:** exact public sources, licenses and candidate record.
+- **N1 — Identity capture:** exact physical board, revision, silicon, ports and component map.
+- **N2 — Software contract:** frozen OpenWrt image, packages, DSA driver and switch/PHY firmware.
+- **N3 — Bench readiness:** calibrated generator, TAP, witness hosts and power/thermal instrumentation.
+- **N4 — Network behavior:** physical L2/VLAN, L3, isolation, multi-WAN and performance suite.
+- **N5 — Lifecycle:** secure boot, update, downgrade, power-loss recovery and component coverage.
+- **N6 — Independent reproduction:** separate reviewer/lab reproduces selected positive and negative cases.
+- **N7 — Deployment authorization:** separate named customer/operator authority; never inferred from benchmark status.
+
+Queued/skipped CI, a synthetic fixture, a successful build, upstream device support or a successful firmware flash is not a physical pass.
+
+## 10. Source register
+
+- BPI-R4 Pro 8X vendor documentation: https://docs.banana-pi.org/en/BPI-R4_Pro/BananaPi_BPI-R4_Pro
+- OpenWrt 8X image recipe: https://github.com/openwrt/openwrt/blob/main/target/linux/mediatek/image/filogic.mk
+- OpenWrt MediaTek U-Boot build recipe: https://github.com/openwrt/openwrt/blob/main/package/boot/uboot-mediatek/Makefile
+- MediaTek MT7988 OpenWrt guide: https://github.com/mediatek/mtk-openwrt-feeds/blob/main/autobuild/unified/doc/MediaTek_OpenWrt_2512_User_Guide.md
+- fwupd 2.1.10 release: https://github.com/fwupd/fwupd/releases/tag/2.1.10
+- LVFS MxL862xx firmware device: https://fwupd.org/lvfs/devices/com.maxlinear.mxl862xx.firmware
+- OpenWrt DSA regression issue #25979: https://github.com/openwrt/openwrt/issues/25979
+- OpenWrt DSA egress-tag fix PR #26882: https://github.com/openwrt/openwrt/pull/26882
+- Netgate 6100 official product and performance page: https://shop.netgate.com/products/6100-base-pfsense
+- FortiGate 90G official data sheet: https://www.fortinet.com/resources/data-sheets/fortigate-90g-series
+- SONiC architecture and SAI: https://developer.cisco.com/docs/sonic/sonic-architecture/
+- RFC 2544: https://www.rfc-editor.org/rfc/rfc2544.html
+- RFC 2889: https://www.rfc-editor.org/rfc/rfc2889.html
+- RFC 9411: https://www.rfc-editor.org/rfc/rfc9411.html
+- NetSecOPEN methodology: https://netsecopen.org/
+
+## 11. Claim ceiling
+
+This is a research profile and test plan. No BPI-R4 Pro 8X has been physically inventoried or measured by this work. No secure-boot state, MxL firmware digest, successful downgrade rejection, measured boot, recovery, VLAN regression pass, RFC benchmark, field performance, certification or deployment authorization is claimed.
