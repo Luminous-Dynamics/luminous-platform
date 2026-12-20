@@ -14,7 +14,7 @@ on:
       - "requirements-network-appliance-validation.txt"
       - ".github/workflows/network-appliance-profile.yml"
   push:
-    branches: [main]
+    branches: ['**']
     paths:
       - "profiles/network-appliance-bpi-r4-pro-8x-v1.json"
       - "schemas/network-appliance-qualification-profile-v1.schema.json"
