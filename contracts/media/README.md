@@ -1,0 +1,27 @@
+# Luminous Media contract fixtures
+
+This directory contains versioned JSON Schema contracts and synthetic fixtures for the first interoperability boundary.
+
+## Contracts
+
+- provider-capability-v1.schema.json: adapter capability declarations. These are not provider attestations and do not establish a user's subscription.
+- availability-observation-v1.schema.json: a time-bounded offer observation. It intentionally contains no entitlement field.
+
+## Fixtures
+
+- provider-unknown.json: all provider capabilities are unknown. A consumer must not treat unknown as supported.
+- availability-stale.json: an old offer says available but is marked stale. A consumer must not display it as a current verified offer.
+- availability-unknown.json: no reliable offer status exists.
+
+All fixtures are synthetic and use reserved example.invalid URLs. They are not real streaming-provider data.
+
+## Validation
+
+Validate schemas as JSON Schema Draft 2020-12. A conforming consumer should:
+1. reject objects that do not validate against the schema;
+2. preserve the difference between supported, unsupported and unknown;
+3. keep availability separate from household entitlement;
+4. mark a stale or unknown offer as uncertain;
+5. never infer playback success from a launch intent.
+
+The contracts are a research baseline, not a provider API specification, legal opinion, or claim of production qualification. They should be versioned and reviewed before implementation.
