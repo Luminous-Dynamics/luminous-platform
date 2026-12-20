@@ -1923,7 +1923,8 @@
               "source_range_assessment",
               "image_status",
               "preconditions",
-              "fix_uri"
+              "fix_uri",
+              "advisory_uri"
             ],
             "properties": {
               "id": {
@@ -1981,6 +1982,11 @@
                 "type": "string",
                 "format": "uri",
                 "pattern": "^https://"
+              },
+              "advisory_uri": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://github.com/openwrt/openwrt/security/advisories/GHSA-"
               }
             }
           }
