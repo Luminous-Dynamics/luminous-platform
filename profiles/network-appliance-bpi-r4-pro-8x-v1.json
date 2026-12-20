@@ -41,6 +41,24 @@
         ],
         "shared_resource": false,
         "notes": "Vendor-published count; physical PHY mapping must be inspected."
+      },
+      {
+        "port_group": "1g_rj45_lan",
+        "count": 1,
+        "media": [
+          "1G RJ45"
+        ],
+        "shared_resource": false,
+        "notes": "Vendor-documented LAN port; physical PHY mapping and routing must be inspected."
+      },
+      {
+        "port_group": "1g_fpc_lan",
+        "count": 1,
+        "media": [
+          "1G FPC connector"
+        ],
+        "shared_resource": false,
+        "notes": "Vendor-documented FPC LAN connector; not a standard RJ45 port. Pinout, electrical interface and external breakout must be qualified before use."
       }
     ],
     "optional_components": [
@@ -385,8 +403,8 @@
     {
       "name": "OpenWrt One 1",
       "role": "open-source branch-edge baseline",
-      "basis": "Software integration and lower-speed gateway behavior; do not compare as a 10G peer.",
-      "source_url": "https://one.openwrt.org/hardware/"
+      "basis": "OpenWrt One 1 is a lower-speed baseline: MediaTek MT7981B dual Cortex-A53 at 1.3 GHz, 1 GB DDR4, one 2.5GbE plus one 1GbE port, Wi-Fi 6, 256 MiB SPI-NAND and a separate normally write-protected 16 MiB SPI-NOR recovery bootloader. Compare basic routing, firewall, recovery, power and control-plane behavior; it is not a 10G peer.",
+      "source_url": "https://docs.banana-pi.org/en/OpenWRT-One/BananaPi_OpenWRT-One"
     },
     {
       "name": "Netgate 6100 with pfSense Plus",
@@ -397,8 +415,8 @@
     {
       "name": "FortiGate 90G",
       "role": "enterprise NGFW/SD-WAN reference",
-      "basis": "Compare security efficacy, inspected throughput, IPS/NGFW feature state, SD-WAN and lifecycle under RFC9411, not raw L3 routing alone.",
-      "source_url": "https://www.fortinet.com/resources/data-sheets/fortigate-90g-series"
+      "basis": "Fortinet's October 2026 official matrix lists 28/28/27.9 Gbps firewall UDP at 1518/512/64-byte frames, 25 Gbps IPsec (512-byte), 4.5 Gbps IPS Enterprise Mix, 2.5 Gbps NGFW Enterprise Mix, 2.2 Gbps Threat Protection Enterprise Mix, 3M concurrent TCP sessions and 124k new TCP sessions/s; interfaces: 8x GE RJ45 plus 2x 10GE shared port pairs. Vendor specs only; do not treat the raw firewall figure as inspected NGFW throughput or as a matched independent measurement.",
+      "source_url": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/Fortinet_Product_Matrix.pdf"
     },
     {
       "name": "SONiC with SAI on supported switch hardware",
