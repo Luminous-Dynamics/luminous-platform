@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0.0",
+  "observation_id": "fixture-stale-001",
+  "work_id": "work:fixture:film-001",
+  "edition_id": null,
+  "provider_id": "fixture-provider",
+  "market_code": "US",
+  "offer_type": "subscription_included",
+  "availability": "available",
+  "data_freshness": "stale",
+  "observed_at": "2026-12-01T12:00:00Z",
+  "valid_until": "2026-12-01T16:00:00Z",
+  "price": null,
+  "source": {
+    "adapter_id": "fixture-adapter-v1",
+    "source_kind": "fixture",
+    "source_record_id": "stale-snapshot-01",
+    "source_uri": "https://example.invalid/fixture/stale-snapshot-01",
+    "attribution": "Synthetic test fixture only"
+  }
+}
