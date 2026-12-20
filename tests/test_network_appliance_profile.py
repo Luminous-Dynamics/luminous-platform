@@ -203,7 +203,15 @@ class NetworkApplianceProfileTests(unittest.TestCase):
     def test_receipt_pass_requires_every_test_in_suite(self) -> None:
         receipt = self.make_receipt()
         receipt["overall_disposition"] = "pass"
-        self.assertTrue(any("explicit result for every test" in item for item in validate_receipt_data(receipt, self.receipt_schema, self.profile)))
+        receipt["results"].pop()
+        errors = validate_receipt_data(receipt, self.receipt_schema, self.profile)
+        self.assertTrue(any("explicit result for every test" in item for item in errors))
+
+    def test_receipt_pass_rejects_not_run_results(self) -> None:
+        receipt = self.make_receipt()
+        receipt["overall_disposition"] = "pass"
+        errors = validate_receipt_data(receipt, self.receipt_schema, self.profile)
+        self.assertTrue(any("cannot include failed, skipped, not_run" in item for item in errors))
 
     def test_passing_test_must_bind_evidence_artifacts(self) -> None:
         receipt = self.make_physical_pass_receipt()
