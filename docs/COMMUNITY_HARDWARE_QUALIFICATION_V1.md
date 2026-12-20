@@ -63,6 +63,12 @@ For each candidate and named deployment profile, write the test plan before look
 
 Use calibrated instruments for measured claims. Specify sample sizes and acceptance tolerances per profile and risk class. For an initial higher-assurance physical pilot, aim for at least 3 distinct units and replication by at least 2 independent tester groups when units and logistics permit. If that is infeasible, publish the exact smaller sample and restrict the claim; never imply population-level reliability from one board.
 
+## Network-appliance profile
+
+The initial network-appliance profile is documented in [Network Appliance Qualification Profile v1](NETWORK_APPLIANCE_QUALIFICATION_PROFILE_V1.md), with a machine-readable candidate profile at [profiles/network-appliance-bpi-r4-pro-8x-v1.json](../profiles/network-appliance-bpi-r4-pro-8x-v1.json) and strict schema at [network-appliance-qualification-profile-v1.schema.json](../schemas/network-appliance-qualification-profile-v1.schema.json). It reuses the H0-H5 hardware portfolio and this document's community hardware receipt. It adds no independent receipt format or maturity ladder.
+
+The BPI-R4 Pro 8X is an H0 candidate only. The profile defines physical VLAN/DSA regression, performance, component firmware, boot/recovery and power/thermal tests. Vendor-described secure-boot capability, a signed firmware distribution path, upstream software support and draft benchmark targets do not constitute physical qualification.
+
 ## Community participation without community-washing
 
 - Make test plans, runner source, fixture data and report schemas public where licenses and privacy permit. Pin immutable versions and provide a Nix/dev-shell path for repeatability.
