@@ -23,7 +23,8 @@
     "limitations",
     "non_claims",
     "line_rate_reference",
-    "statistical_policy"
+    "statistical_policy",
+    "assurance_mapping"
   ],
   "properties": {
     "schema_version": {
@@ -850,6 +851,158 @@
               "type": "string",
               "minLength": 30
             }
+          }
+        }
+      }
+    },
+    "assurance_mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "xap_control_matrix_uri",
+        "xap_assurance_graph_uri",
+        "deployment_profile",
+        "xap_owner_issue",
+        "controls",
+        "composition_order",
+        "rules"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "luminous.network-appliance-assurance-mapping.v0.1"
+        },
+        "xap_control_matrix_uri": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "xap_assurance_graph_uri": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "deployment_profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "profile_id",
+            "version",
+            "schema_uri",
+            "empty_template_uri",
+            "owner_issue",
+            "responsibility"
+          ],
+          "properties": {
+            "profile_id": {
+              "const": "luminous-l2l3-deployment-profile"
+            },
+            "version": {
+              "const": "0.1"
+            },
+            "schema_uri": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            "empty_template_uri": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            "owner_issue": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            "responsibility": {
+              "type": "string",
+              "minLength": 40
+            }
+          }
+        },
+        "xap_owner_issue": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "controls": {
+          "type": "array",
+          "minItems": 9,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "control_id",
+              "osi_layer",
+              "topic",
+              "profile_scope",
+              "test_ids",
+              "uncovered",
+              "owner"
+            ],
+            "properties": {
+              "control_id": {
+                "type": "string",
+                "pattern": "^L[123]-[A-Z0-9-]+$"
+              },
+              "osi_layer": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3
+              },
+              "topic": {
+                "type": "string",
+                "minLength": 5
+              },
+              "profile_scope": {
+                "type": "string",
+                "enum": [
+                  "partial_device_evidence",
+                  "device_component_lifecycle",
+                  "partial_identity_only",
+                  "not_covered_by_device_profile",
+                  "device_physical_regression",
+                  "partial_device_behavior",
+                  "device_protocol_test_only"
+                ]
+              },
+              "test_ids": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "uncovered": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 10
+                }
+              },
+              "owner": {
+                "type": "string",
+                "minLength": 5
+              }
+            }
+          }
+        },
+        "composition_order": {
+          "type": "array",
+          "const": [
+            "exact_device_and_component_evidence",
+            "net_osi_001_deployment_scope_profile",
+            "xap_cross_layer_assurance_graph"
+          ]
+        },
+        "rules": {
+          "type": "array",
+          "minItems": 5,
+          "items": {
+            "type": "string",
+            "minLength": 10
           }
         }
       }
