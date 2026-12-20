@@ -540,5 +540,103 @@
     "Not H1, H2, H3, H4 or H5.",
     "Not selected for deployment and not deployment-authorized.",
     "No SOTA superiority or performance result is claimed."
+  ],
+  "line_rate_reference": [
+    {
+      "link_speed": "10GbE",
+      "frame_size_bytes": 64,
+      "on_wire_bytes": 84,
+      "theoretical_pps": 14880952,
+      "frame_profile": "minimum_ethernet_frame",
+      "notes": "Theoretical packets per second in one direction at line rate; 20 on-wire bytes include 8-byte preamble/SFD and 12-byte IFG. These are calculated ceilings, not measured throughput or generator guarantees."
+    },
+    {
+      "link_speed": "10GbE",
+      "frame_size_bytes": 1518,
+      "on_wire_bytes": 1538,
+      "theoretical_pps": 812744,
+      "frame_profile": "untagged_standard_mtu_frame",
+      "notes": "Theoretical packets per second in one direction at line rate; 20 on-wire bytes include 8-byte preamble/SFD and 12-byte IFG. These are calculated ceilings, not measured throughput or generator guarantees."
+    },
+    {
+      "link_speed": "10GbE",
+      "frame_size_bytes": 1522,
+      "on_wire_bytes": 1542,
+      "theoretical_pps": 810636,
+      "frame_profile": "single_8021q_tag_standard_mtu_frame",
+      "notes": "Theoretical packets per second in one direction at line rate; 20 on-wire bytes include 8-byte preamble/SFD and 12-byte IFG. These are calculated ceilings, not measured throughput or generator guarantees."
+    },
+    {
+      "link_speed": "10GbE",
+      "frame_size_bytes": 1526,
+      "on_wire_bytes": 1546,
+      "theoretical_pps": 808538,
+      "frame_profile": "double_tagged_qinq_standard_mtu_frame",
+      "notes": "Theoretical packets per second in one direction at line rate; 20 on-wire bytes include 8-byte preamble/SFD and 12-byte IFG. These are calculated ceilings, not measured throughput or generator guarantees."
+    },
+    {
+      "link_speed": "2.5GbE",
+      "frame_size_bytes": 64,
+      "on_wire_bytes": 84,
+      "theoretical_pps": 3720238,
+      "frame_profile": "minimum_ethernet_frame",
+      "notes": "Theoretical packets per second in one direction at line rate; 20 on-wire bytes include 8-byte preamble/SFD and 12-byte IFG. These are calculated ceilings, not measured throughput or generator guarantees."
+    },
+    {
+      "link_speed": "2.5GbE",
+      "frame_size_bytes": 1518,
+      "on_wire_bytes": 1538,
+      "theoretical_pps": 203186,
+      "frame_profile": "untagged_standard_mtu_frame",
+      "notes": "Theoretical packets per second in one direction at line rate; 20 on-wire bytes include 8-byte preamble/SFD and 12-byte IFG. These are calculated ceilings, not measured throughput or generator guarantees."
+    },
+    {
+      "link_speed": "2.5GbE",
+      "frame_size_bytes": 1522,
+      "on_wire_bytes": 1542,
+      "theoretical_pps": 202659,
+      "frame_profile": "single_8021q_tag_standard_mtu_frame",
+      "notes": "Theoretical packets per second in one direction at line rate; 20 on-wire bytes include 8-byte preamble/SFD and 12-byte IFG. These are calculated ceilings, not measured throughput or generator guarantees."
+    },
+    {
+      "link_speed": "2.5GbE",
+      "frame_size_bytes": 1526,
+      "on_wire_bytes": 1546,
+      "theoretical_pps": 202135,
+      "frame_profile": "double_tagged_qinq_standard_mtu_frame",
+      "notes": "Theoretical packets per second in one direction at line rate; 20 on-wire bytes include 8-byte preamble/SFD and 12-byte IFG. These are calculated ceilings, not measured throughput or generator guarantees."
+    },
+    {
+      "link_speed": "1GbE",
+      "frame_size_bytes": 64,
+      "on_wire_bytes": 84,
+      "theoretical_pps": 1488095,
+      "frame_profile": "minimum_ethernet_frame",
+      "notes": "Theoretical packets per second in one direction at line rate; 20 on-wire bytes include 8-byte preamble/SFD and 12-byte IFG. These are calculated ceilings, not measured throughput or generator guarantees."
+    },
+    {
+      "link_speed": "1GbE",
+      "frame_size_bytes": 1518,
+      "on_wire_bytes": 1538,
+      "theoretical_pps": 81274,
+      "frame_profile": "untagged_standard_mtu_frame",
+      "notes": "Theoretical packets per second in one direction at line rate; 20 on-wire bytes include 8-byte preamble/SFD and 12-byte IFG. These are calculated ceilings, not measured throughput or generator guarantees."
+    },
+    {
+      "link_speed": "1GbE",
+      "frame_size_bytes": 1522,
+      "on_wire_bytes": 1542,
+      "theoretical_pps": 81064,
+      "frame_profile": "single_8021q_tag_standard_mtu_frame",
+      "notes": "Theoretical packets per second in one direction at line rate; 20 on-wire bytes include 8-byte preamble/SFD and 12-byte IFG. These are calculated ceilings, not measured throughput or generator guarantees."
+    },
+    {
+      "link_speed": "1GbE",
+      "frame_size_bytes": 1526,
+      "on_wire_bytes": 1546,
+      "theoretical_pps": 80854,
+      "frame_profile": "double_tagged_qinq_standard_mtu_frame",
+      "notes": "Theoretical packets per second in one direction at line rate; 20 on-wire bytes include 8-byte preamble/SFD and 12-byte IFG. These are calculated ceilings, not measured throughput or generator guarantees."
+    }
   ]
 }
