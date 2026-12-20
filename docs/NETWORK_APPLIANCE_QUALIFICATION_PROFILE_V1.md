@@ -48,6 +48,14 @@ A concrete failure makes the board valuable as a regression target, but the upst
 
 **Qualification interpretation:** the issue was closed and a relevant management-tag fix merged, and an earlier patch variant had some physical 8X testing. Neither fact proves the exact current OpenWrt mainline commit + 8X board + MxL firmware tuple passes the complete DSA matrix. Reproduce the original failure class and test mixed tag modes independently on the exact tuple.
 
+## 3.1 Machine-readable component trust inventory
+
+The profile's `trust_inventory` is an exact per-component ledger, not just a list of claims. Each row binds component ID/class/criticality, manufacturer/part/revision, firmware name/version/digest, source URI, provenance, signature/update, anti-rollback, recovery, measurement and coverage state. Unknown values remain explicit; no component inherits the host OS's signature or measurement claim.
+
+The initial BPI-R4 Pro 8X inventory includes BootROM, BL2, BL31/U-Boot, OS, MxL862xx switch firmware, DSA driver/tagger, Ethernet PHY, SFP/port mux, optional radio/WED firmware, boot storage, and watchdog/power/debug. The current MxL firmware row records the LVFS trust-metadata path but deliberately leaves the exact installed firmware digest null until a physical device's CAB/payload and running version are verified.
+
+The validator rejects duplicate/missing component IDs, false "measured" or "verified on device" promotions without evidence, and absent rollback/recovery/measurement declarations. This inventory is a desk-research baseline, not a physical bill of materials.
+
 ## 3. Component scope: the switch is part of the computer
 
 The component inventory must include, at minimum:
