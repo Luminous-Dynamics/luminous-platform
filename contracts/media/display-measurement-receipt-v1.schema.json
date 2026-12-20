@@ -359,6 +359,60 @@
           }
         }
       }
+    },
+    "provider_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider_id",
+        "source_uri",
+        "reported_at",
+        "attestation_sha256"
+      ],
+      "properties": {
+        "provider_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "source_uri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "reported_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "attestation_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "user_assertion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "declared_by",
+        "declared_at",
+        "method"
+      ],
+      "properties": {
+        "declared_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "declared_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      }
     }
   },
   "allOf": [
@@ -378,7 +432,31 @@
           "device",
           "instrument",
           "environment"
-        ]
+        ],
+        "properties": {
+          "device": {
+            "type": "object"
+          },
+          "instrument": {
+            "type": "object"
+          },
+          "environment": {
+            "type": "object"
+          },
+          "observations": {
+            "items": {
+              "required": [
+                "raw_artifact_sha256"
+              ],
+              "properties": {
+                "raw_artifact_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            }
+          }
+        }
       }
     },
     {
@@ -395,7 +473,12 @@
       "then": {
         "required": [
           "simulation_config"
-        ]
+        ],
+        "properties": {
+          "simulation_config": {
+            "type": "object"
+          }
+        }
       }
     },
     {
@@ -412,7 +495,34 @@
       "then": {
         "required": [
           "provider_evidence"
+        ],
+        "properties": {
+          "provider_evidence": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "evidence_class": {
+            "const": "user_asserted"
+          }
+        },
+        "required": [
+          "evidence_class"
         ]
+      },
+      "then": {
+        "required": [
+          "user_assertion"
+        ],
+        "properties": {
+          "user_assertion": {
+            "type": "object"
+          }
+        }
       }
     }
   ],
