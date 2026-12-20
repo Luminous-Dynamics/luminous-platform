@@ -733,6 +733,30 @@
     {
       "id": "containerlab-frr-emulation-symthaea-4834",
       "uri": "https://github.com/Luminous-Dynamics/symthaea/issues/4834"
+    },
+    {
+      "id": "cross-layer-xap-architecture-497",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/issues/497"
+    },
+    {
+      "id": "xap-architecture-deliverable-498",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/issues/498"
+    },
+    {
+      "id": "exact-l2-l3-deployment-assurance-499",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/issues/499"
+    },
+    {
+      "id": "vendor-firmware-lifecycle-23",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/issues/23"
+    },
+    {
+      "id": "edge-hardware-instrumentation-300",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/issues/300"
+    },
+    {
+      "id": "sovereign-edge-operations-301",
+      "uri": "https://github.com/Luminous-Dynamics/luminous-platform/issues/301"
     }
   ],
   "limitations": [
