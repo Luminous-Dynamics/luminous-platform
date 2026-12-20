@@ -201,6 +201,35 @@ Luminous should not claim to beat an enterprise ASIC firewall on raw inspected t
 
 The novel competitive metric is not a single score: publish a Pareto frontier with axes for throughput, p99/p99.9 latency, loss, watts/joules per delivered GB, recovery time, policy conformance, evidence completeness, component coverage and repairability. A throughput gain cannot compensate for a VLAN leak, false update acceptance or unrecoverable device.
 
+### Security advisory and package-lifecycle gate — source snapshot 2026-12-20
+
+OpenWrt published four GitHub Security Advisories on December 19, 2026: two for `procd`, one for `ustream-ssl`, and one for `iwinfo`. These are package-level source advisories, not proof of compromise or proof that a particular flashed BPI-R4 Pro 8X image contains the vulnerable package. The release profile binds exact source package revisions and requires an installed-image package manifest before a device-level exposure statement is made.
+
+| Package / advisory | BpiRouterOS 1.6.1 public source package | OpenWrt 25.12 fixed package | Current-main fixed package | Profile assessment |
+|---|---|---|---|---|
+| `procd` / GHSA-mj72-jhc6-x82j | `2026.03.13~58eb263d-r1` | `2026.03.13~58eb263d-r2` | `2026.12.14~e9c33ebe` | Source range affected; actual image manifest not captured |
+| `procd` / GHSA-prm4-4v9v-r56r | Same base version / r1 | Same base version / r2 | Same current-main build | Source range affected; exact exposure depends on hotplug caller path and privileges |
+| `ustream-ssl` / GHSA-w2jm-pvcf-5gwp | `2026.03.01~99f1c0db-r1` | `2026.03.01~99f1c0db-r2` | `2026.12.16~56be6cb4` | Source range affected; selected libustream variant/image manifest not captured |
+| `libiwinfo` / GHSA-43f3-wqwg-9588 | `2026.05.26~66bdd1a07189-r1` | `2026.12.16~fddb8642` | `2026.12.16~fddb8642` | Source range affected; `CONFIG_PACKAGE_iwinfo=y` in 8X config, but image manifest not captured |
+
+The vendor's v1.6.1 source pins OpenWrt 25.12.6. The public patch inventory has no specific backport for these advisories. The source package versions therefore sit below the fixed release boundaries. This is a **release-blocking source-baseline finding**, not a claim that a currently deployed router has been inspected or compromised.
+
+Exact stable-branch backports are available:
+- `procd`: [25.12 commit 5299b4c](https://github.com/openwrt/openwrt/commit/5299b4cf6ea646515f92b23bd01167ff835d4f29) — hotplug environment filtering, kernel-only uevent validation and DEVNAME path restrictions.
+- `ustream-ssl`: [25.12 commit 7f9fa5f](https://github.com/openwrt/openwrt/commit/7f9fa5fa0fb6f50fd2553288aec826434db6421e) — do not transmit queued HTTP data after TLS peer hostname rejection.
+- `libiwinfo`: [25.12 commit b0bd558](https://github.com/openwrt/openwrt/commit/b0bd55820215ecef8677cee9447219ea806ec4fc) — bound scan-result buffers and validate HE/EHT element lengths.
+
+The pinned OpenWrt current-main snapshot already carries fixed package source revisions. That makes it a better security source baseline than the vendor 1.6.1 source snapshot, but it remains a development branch and is not a production-qualified image. The upcoming 25.12.7 stable release is the preferred stable rebase point once it is published; do not assume a release exists before verifying it.
+
+OpenWrt announced on December 8 that stable-series security maintenance ends when the next major release is published (currently expected February 2027), with one stable series plus main maintained. The advisory wiki list is no longer maintained and some security fixes have no CVE; Luminous therefore needs both GitHub advisory and upstream non-CVE change tracking.
+
+**Luminous release gate proposal:**
+- Bind an exact installed package manifest to the image SHA-256, source/feed lock, exact board/PCB revision and package build metadata.
+- Block production release with unresolved affected High/Critical packages in the image. Moderate issues require applicability analysis, mitigation, explicit owner acceptance and expiry.
+- Proposed remediation targets: Critical 24 hours, High 72 hours, Moderate 14 days from confirmed product applicability. These are Luminous engineering targets, not promises about the upstream OpenWrt volunteer project.
+- Reconcile package versions again after flashing/updating. Source-only checks do not prove installed image state.
+- Every source advisory is either fixed, not applicable with evidence, or explicitly accepted with an expiring exception; no silent carry-forward.
+
 ### Multi-oracle assurance: no single source of truth
 
 Use independent evidence sources with different epistemic ceilings. Do not combine them by majority vote and do not let one oracle promote another:
