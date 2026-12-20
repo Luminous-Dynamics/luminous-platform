@@ -27,7 +27,8 @@
     "assurance_mapping",
     "assurance_oracles",
     "external_observed_baselines",
-    "software_baselines"
+    "software_baselines",
+    "security_advisory_snapshot"
   ],
   "properties": {
     "schema_version": {
@@ -1630,6 +1631,277 @@
           },
           "admissible_for_physical_qualification": {
             "type": "boolean"
+          }
+        }
+      }
+    },
+    "security_advisory_snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "snapshot_date",
+        "vendor_source_baseline_id",
+        "vendor_source_revision",
+        "openwrt_release_tag",
+        "openwrt_release_commit",
+        "security_policy",
+        "package_source_assessments",
+        "release_admission",
+        "remediation_targets",
+        "sources"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "luminous.network-software-security-advisory-snapshot.v0.1"
+        },
+        "snapshot_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "vendor_source_baseline_id": {
+          "type": "string"
+        },
+        "vendor_source_revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "openwrt_release_tag": {
+          "type": "string"
+        },
+        "openwrt_release_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "security_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "announcement_date",
+            "policy",
+            "current_supported_stable",
+            "next_major_expected",
+            "advisory_tracking",
+            "implication"
+          ],
+          "properties": {
+            "announcement_date": {
+              "type": "string",
+              "format": "date"
+            },
+            "policy": {
+              "type": "string",
+              "minLength": 40
+            },
+            "current_supported_stable": {
+              "type": "string"
+            },
+            "next_major_expected": {
+              "type": "string",
+              "pattern": "^20[0-9]{2}-[0-9]{2}$"
+            },
+            "advisory_tracking": {
+              "type": "string",
+              "minLength": 40
+            },
+            "implication": {
+              "type": "string",
+              "minLength": 20
+            }
+          }
+        },
+        "package_source_assessments": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "package",
+              "role",
+              "vendor_source_version",
+              "vendor_source_commit",
+              "vendor_pkgrelease",
+              "vendor_public_source_has_specific_backport",
+              "vendor_image_selection",
+              "advisories",
+              "source_assessment",
+              "image_assessment",
+              "fixed_stable_branch_version",
+              "fixed_stable_branch_commit",
+              "fixed_current_main_version",
+              "fixed_current_main_commit",
+              "source_note",
+              "operational_conditions"
+            ],
+            "properties": {
+              "package": {
+                "type": "string",
+                "enum": [
+                  "procd",
+                  "ustream-ssl",
+                  "libiwinfo"
+                ]
+              },
+              "role": {
+                "type": "string",
+                "minLength": 5
+              },
+              "vendor_source_version": {
+                "type": "string",
+                "minLength": 5
+              },
+              "vendor_source_commit": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "vendor_pkgrelease": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "vendor_public_source_has_specific_backport": {
+                "const": false
+              },
+              "vendor_image_selection": {
+                "type": "string",
+                "minLength": 30
+              },
+              "advisories": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^GHSA-[a-z0-9-]+$"
+                }
+              },
+              "source_assessment": {
+                "const": "affected_source_package_revision"
+              },
+              "image_assessment": {
+                "type": "string",
+                "enum": [
+                  "not_verified_without_installed_image_manifest",
+                  "package_selected_by_public_8x_configuration_image_manifest_unverified"
+                ]
+              },
+              "fixed_stable_branch_version": {
+                "type": "string",
+                "minLength": 5
+              },
+              "fixed_stable_branch_commit": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "fixed_current_main_version": {
+                "type": "string",
+                "minLength": 5
+              },
+              "fixed_current_main_commit": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "source_note": {
+                "type": "string",
+                "minLength": 30
+              },
+              "operational_conditions": {
+                "type": "string",
+                "minLength": 40
+              }
+            }
+          }
+        },
+        "release_admission": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rule",
+            "required_image_evidence",
+            "package_manifest_status",
+            "current_vendor_baseline_disposition",
+            "current_main_disposition"
+          ],
+          "properties": {
+            "rule": {
+              "type": "string",
+              "minLength": 100
+            },
+            "required_image_evidence": {
+              "type": "array",
+              "minItems": 5,
+              "items": {
+                "type": "string",
+                "minLength": 10
+              }
+            },
+            "package_manifest_status": {
+              "type": "string",
+              "minLength": 20
+            },
+            "current_vendor_baseline_disposition": {
+              "type": "string",
+              "minLength": 40
+            },
+            "current_main_disposition": {
+              "type": "string",
+              "minLength": 40
+            }
+          }
+        },
+        "remediation_targets": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "high_severity_hours",
+            "moderate_severity_days",
+            "critical_severity_hours",
+            "exceptions"
+          ],
+          "properties": {
+            "high_severity_hours": {
+              "const": 72
+            },
+            "moderate_severity_days": {
+              "const": 14
+            },
+            "critical_severity_hours": {
+              "const": 24
+            },
+            "exceptions": {
+              "type": "string",
+              "minLength": 60
+            }
+          }
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 7,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "uri"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "uri": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://"
+              }
+            }
           }
         }
       }
