@@ -30,8 +30,42 @@ def matrix_errors(matrix: dict[str, Any], schema: dict[str, Any]) -> list[str]:
             for part in error.absolute_path
         )
         errors.append(f"{where}: {error.message}")
-    if errors:
+    # Preserve schema diagnostics, but also run semantic invariants whenever
+    # the minimum structure is safe to inspect. This gives deliberate negative
+    # tests both schema and domain-specific errors without risking KeyError or
+    # type errors on arbitrary malformed documents.
+    if (
+        not isinstance(matrix.get("as_of"), str)
+        or not isinstance(matrix.get("references"), list)
+        or not isinstance(matrix.get("controls"), list)
+    ):
         return errors
+    if any(
+        not isinstance(item, dict)
+        or not {"id", "url", "last_reviewed"}.issubset(item)
+        or not all(isinstance(item.get(field), str) for field in ("id", "url", "last_reviewed"))
+        for item in matrix["references"]
+    ):
+        return errors
+    for item in matrix["controls"]:
+        if (
+            not isinstance(item, dict)
+            or not {"id", "mapped_controls", "status", "assessment_record", "open_gaps"}.issubset(item)
+            or not isinstance(item.get("id"), str)
+            or not isinstance(item.get("mapped_controls"), list)
+            or not all(isinstance(value, str) for value in item["mapped_controls"])
+            or not isinstance(item.get("status"), str)
+            or not isinstance(item.get("open_gaps"), list)
+        ):
+            return errors
+        record = item.get("assessment_record")
+        if record is not None and (
+            not isinstance(record, dict)
+            or not {"result", "assessed_on", "tested_revision", "evidence_refs", "limitations"}.issubset(record)
+            or not isinstance(record.get("evidence_refs"), list)
+            or not isinstance(record.get("limitations"), list)
+        ):
+            return errors
 
     for path, raw_date in (
         ("$.as_of", matrix["as_of"]),
@@ -71,11 +105,11 @@ def matrix_errors(matrix: dict[str, Any], schema: dict[str, Any]) -> list[str]:
         record = control["assessment_record"]
         if status == "NOT_EVALUATED":
             if record is not None:
-                errors.append(f"{prefix}: NOT_EVALUATED must not carry an assessment_record")
+                errors.append(f"{prefix}: NOT_EVALUATED must not carry an assessment record")
             continue
 
         if record is None:
-            errors.append(f"{prefix}: {status} requires an assessment_record")
+            errors.append(f"{prefix}: {status} requires an assessment record")
             continue
         if record["result"] != status:
             errors.append(f"{prefix}: status and assessment_record.result must match")
@@ -89,7 +123,7 @@ def matrix_errors(matrix: dict[str, Any], schema: dict[str, Any]) -> list[str]:
             errors.append(f"{prefix}: evaluated status requires evidence references")
         if status == "PASS":
             if control["open_gaps"]:
-                errors.append(f"{prefix}: PASS cannot have unresolved open_gaps")
+                errors.append(f"{prefix}: PASS cannot have open gaps")
             if record["limitations"]:
                 errors.append(f"{prefix}: PASS cannot have unaccepted limitations; use PARTIAL until resolved")
         if status == "NOT_APPLICABLE" and not record["limitations"]:
