@@ -343,6 +343,14 @@ Alongside the released upstream baseline and the vendor distribution, the profil
 
 This makes the current development tree a more useful upstreaming target than freezing indefinitely on the vendor 25.12.6 snapshot. It does **not** prove that the source builds cleanly for the exact 8X configuration, that the image flashes/boots, that switch/PHY paths work, or that all MxL patches are accepted mainline Linux. The current-main MxL series count is intentionally not asserted here. The same physical qualification suite must be run against the exact built image.
 
+### Additional first-boot and overlay security gates
+
+Two more physical behavior tests close important product gaps:
+- `management-first-boot-credential`: fresh install, factory reset, upgrade and recovery must never accept a shared/default administrator or Wi-Fi secret. If a radio exists, it stays disabled until owner onboarding supplies a non-shared secret and permitted radio profile. A radio-absent SKU is explicitly `not_supported`.
+- `routing-overlay-segment-boundary`: exercise the bidirectional policy matrix across LAN, Guest, IoT, management and remote overlay peers. A subnet route being advertised does not authorize every site segment or remote peer to initiate. A missing overlay implementation is `not_supported`, not a pass.
+
+The new targets are zero accepted shared/default credentials and zero observed unauthorized overlay-segment flows. Both remain exact-product tests, not assertions about the MT7988 silicon.
+
 ## 7.1 Vendor software baseline and product-behavior qualification
 
 The profile distinguishes three software positions: released OpenWrt 25.12.6, current OpenWrt main snapshot, BpiRouterOS 1.6.1 (vendor distribution), and the proposed Luminous product profile. The vendor release is pinned to its public source revision, release/feed lock (identified by its Git blob SHA-1, not mislabeled as a SHA-256) and 8X board patch inventory. Its MxL driver stack contains 41 patches, three retaining upstream `DO-NOT-SUBMIT` labels. Its proprietary UI/APID is separately licensed; the public source path builds without it but omits the equivalent Web/APID functionality. The source checkout fetches upstream trees/feeds and Go dependencies over the network, does not claim byte-identical output, and does not include the original firmware-input lock itself.
@@ -360,7 +368,7 @@ The vendor feature-guide limitations (IPv4-only Multi-WAN failover, DoH bypass, 
 The machine-readable `assurance_mapping` binds this device profile to exact existing owner records:
 - XAP control matrix [PR #498](https://github.com/Luminous-Dynamics/luminous-platform/pull/498) / architecture issue [#497](https://github.com/Luminous-Dynamics/luminous-platform/issues/497): nine source controls span L1–L3.
 - NET-OSI-001 [#499](https://github.com/Luminous-Dynamics/luminous-platform/issues/499): the existing `luminous-l2l3-deployment-profile` schema and empty template own site-wide inventory, routes, DNS, enforcement and completeness.
-- This appliance profile maps its 23 physical tests and 1 software-only test only to controls it can actually exercise. L2 admission/802.1X, link confidentiality/integrity (MACsec/WPA3), repair/tamper and DNS are explicitly marked external or uncovered where the current board test suite has no test.
+- This appliance profile maps its 25 physical tests and 1 software-only test only to controls it can actually exercise. L2 admission/802.1X, link confidentiality/integrity (MACsec/WPA3), repair/tamper and DNS are explicitly marked external or uncovered where the current board test suite has no test.
 
 The exact XAP control IDs are retained: `L1-BOOT-001`, `L1-FW-002`, `L1-LIFECYCLE-003`, `L2-ADMISSION-004`, `L2-LINK-005`, `L2-SEG-006`, `L3-EGRESS-007`, `L3-IPV6-008`, and `L3-DNS-009`. This is traceability, not a replacement control matrix. A control with zero mapped device tests cannot be inferred as passed.
 
