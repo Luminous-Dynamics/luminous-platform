@@ -94,3 +94,31 @@ Every run should bind:
 - evidence class: simulated, software-measured, hardware-measured, provider-reported, or user-asserted.
 
 A receipt binds the evidence object; it does not prove the underlying measurement instrument was calibrated or the external source was truthful.
+
+## 2.1 Ranking baselines in the prototype
+
+The core now exposes two intentionally separate offline baselines:
+
+1. search() — a small deterministic lexical matcher with exact/prefix/title weighting.
+2. ranking::bm25_search() — a conventional field-aware BM25 implementation with configurable k1, b, and title-term boost.
+
+Neither is a state-of-the-art claim. Both operate on the same caller-supplied catalog snapshot. Compare them against BM25/Tantivy, provider/editorial rankings where licensed, and Symthaea-assisted ranking using the same queries, corpus and split.
+
+Before making a BM25 comparison:
+- freeze tokenization and normalization behavior;
+- freeze k1, b, and title boost on development data only;
+- report p50/p95/p99 query latency and memory for the index/corpus;
+- report Recall@5/@20, MRR, NDCG@10, pairwise relevance judgments and diversity;
+- keep ambiguous identity candidates and abstentions in the evaluation instead of scoring a wrong merge as a successful match.
+
+## 2.2 Identity-resolution baseline
+
+The core exposes identity::resolve_identifier():
+- exact identifier namespace/value lookup only;
+- a single cross-verified record may resolve uniquely;
+- source-reported or unknown evidence remains unverified;
+- conflicted evidence stays conflicted;
+- multiple matching records remain ambiguous;
+- title/year similarity never creates an identifier match.
+
+Measure identifier coverage, source-reported-to-cross-verified upgrade rate, false merges, false splits, ambiguous/abstention precision, and correction latency by source namespace. The first hard gate is zero false automatic merges in the adversarial fixture, not maximum match coverage.
