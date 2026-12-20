@@ -299,6 +299,23 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         profile["line_rate_reference"].pop()
         self.assertTrue(any("cover all 12" in item for item in self.validate(profile)))
 
+    def test_xap_control_mapping_requires_exact_source_ids(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["assurance_mapping"]["controls"][0]["control_id"] = "L1-NEW-001"
+        self.assertTrue(any("nine source L1-L3 control IDs" in item for item in self.validate(profile)))
+
+    def test_uncovered_xap_control_cannot_claim_test_coverage(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        control = next(x for x in profile["assurance_mapping"]["controls"] if x["control_id"] == "L3-DNS-009")
+        control["test_ids"] = ["routing-ipv4-ipv6-policy"]
+        self.assertTrue(any("is marked not_covered but maps tests" in item for item in self.validate(profile)))
+
+    def test_unknown_appliance_test_cannot_be_mapped_to_xap(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        control = next(x for x in profile["assurance_mapping"]["controls"] if x["control_id"] == "L2-SEG-006")
+        control["test_ids"].append("nonexistent-test")
+        self.assertTrue(any("maps undeclared appliance tests" in item for item in self.validate(profile)))
+
     def test_hard_negative_confidence_campaign_cannot_be_weakened(self) -> None:
         profile = copy.deepcopy(self.profile)
         profile["statistical_policy"]["zero_event_bound"]["campaigns"][0]["trials"] = 100
