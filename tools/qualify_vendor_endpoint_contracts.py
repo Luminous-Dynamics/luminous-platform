@@ -59,7 +59,7 @@ WORKER_COUNTER_FIELDS = (
     "unexpected_successes",
     "discovery_errors",
 )
-WORKER_SUMMARY_FIELDS = frozenset({"pattern", "state", *WORKER_COUNTER_FIELDS})
+WORKER_SUMMARY_FIELDS = frozenset({"pattern", "state", *WORKER_COUNTER_FIELDS, "failure_fingerprints"})
 INPUT_PATHS = (
     ".github/workflows/hardware-portfolio.yml",
     "requirements-hardware-portfolio.txt",
@@ -567,7 +567,22 @@ def worker_summary_errors(
             return ["SUMMARY_COUNTER_INVALID"]
         counters[field] = value
 
+    fingerprints = summary.get("failure_fingerprints")
+    if not isinstance(fingerprints, list):
+        return ["FAILURE_FINGERPRINTS_INVALID"]
+    if any(
+        type(value) is not str
+        or len(value) != 64
+        or any(character not in "0123456789abcdef" for character in value)
+        for value in fingerprints
+    ):
+        return ["FAILURE_FINGERPRINTS_INVALID"]
+    if fingerprints != sorted(set(fingerprints)):
+        return ["FAILURE_FINGERPRINTS_INVALID"]
+
     if state == "passed":
+        if fingerprints:
+            return ["PASSED_SUMMARY_HAS_FAILURE_FINGERPRINTS"]
         if not successful_suite(summary):
             return ["PASSED_SUMMARY_NOT_CLEAN"]
         if process_exit_code != 0:
@@ -577,6 +592,8 @@ def worker_summary_errors(
     if state == "failed":
         if process_exit_code != 1:
             return ["FAILED_SUMMARY_EXIT_MISMATCH"]
+        if len(fingerprints) != counters["failures"] + counters["errors"]:
+            return ["FAILURE_FINGERPRINT_COUNT_MISMATCH"]
         failure_counts = (
             "failures", "errors", "skipped", "expected_failures",
             "unexpected_successes", "discovery_errors",
@@ -596,7 +613,7 @@ def worker_summary_errors(
         "unexpected_successes": 0,
         "discovery_errors": 1,
     }
-    if process_exit_code != 2 or counters != expected_runner_error:
+    if process_exit_code != 2 or counters != expected_runner_error or fingerprints:
         return ["RUNNER_ERROR_SUMMARY_INCONSISTENT"]
     return []
 
@@ -685,6 +702,12 @@ def _run_test_worker(pattern: str, summary_path: Path) -> int:
             "expected_failures": len(result.expectedFailures),
             "unexpected_successes": len(result.unexpectedSuccesses),
             "discovery_errors": len(loader.errors),
+            # Hash test IDs so maintainers can map failures to test cases without
+            # persisting raw test identifiers or assertion/traceback text.
+            "failure_fingerprints": sorted({
+                hashlib.sha256(test.id().encode("utf-8")).hexdigest()
+                for test, _detail in (*result.failures, *result.errors)
+            }),
         }
         summary["state"] = (
             "passed" if not loader.errors and successful_suite(
@@ -705,6 +728,7 @@ def _run_test_worker(pattern: str, summary_path: Path) -> int:
                 "expected_failures": 0,
                 "unexpected_successes": 0,
                 "discovery_errors": 1,
+                "failure_fingerprints": [],
                 "state": "runner_error",
             })
         except BaseException:
