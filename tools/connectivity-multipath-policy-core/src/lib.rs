@@ -401,6 +401,7 @@ fn aggregate_candidate(
         .iter()
         .map(|allocation| allocation.shared_risk_group.as_str())
         .collect();
+    let distinct_shared_risk_groups = groups.len();
 
     Some(Candidate {
         allocations,
@@ -408,7 +409,7 @@ fn aggregate_candidate(
         cost_micros: cost,
         energy_uwh: energy,
         reorder_exposure_bytes: reorder_exposure,
-        distinct_shared_risk_groups: groups.len(),
+        distinct_shared_risk_groups,
     })
 }
 

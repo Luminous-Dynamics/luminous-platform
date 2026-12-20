@@ -13,6 +13,10 @@ use super::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+// Bound discrete-event work and allocation for offline trace fixtures.
+// Large application transfers should be represented by coarser trace segments.
+const MAX_TRACE_SEGMENTS: u32 = 65_536;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum TraceStrategy {
     /// Send every segment on the eligible path with the lowest RTT.
@@ -842,6 +846,21 @@ mod tests {
     }
 
     #[test]
+    fn trace_rejects_segment_count_above_allocation_bound() {
+        let mut req = request();
+        req.bytes = u64::from(MAX_TRACE_SEGMENTS) + 1;
+        let mut tr = trace();
+        tr.segment_bytes = 1;
+        let result = simulate(
+            &req,
+            &tr,
+            &[path("a", 10_000, 100_000_000, "a")],
+            TraceStrategy::MinRtt,
+        );
+        assert_eq!(result, Err(ScheduleError::TooManyTraceSegments));
+    }
+
+    #[test]
     fn min_rtt_uses_only_the_lowest_rtt_path() {
         let report = simulate(
             &request(),
@@ -1060,7 +1079,7 @@ mod tests {
                 redundant_copy: false,
             },
         ];
-        let (delivered, peak, byte_us, exceeded, received, unique_bytes, pending) =
+        let (delivered, peak, byte_us, exceeded, received, unique_bytes, pending, _network_arrivals) =
             simulate_receiver(&transmissions, &[1200, 1200, 1200], 2400, 500_000);
         assert_eq!(received, 3);
         assert_eq!(unique_bytes, 3600);
