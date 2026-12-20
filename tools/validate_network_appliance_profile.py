@@ -490,6 +490,25 @@ def validate_profile_data(
     severity_by_id = {item.get("id"): item.get("severity") for item in advisories if isinstance(item, dict)}
     if severity_by_id.get("GHSA-prm4-4v9v-r56r") != "high":
         _error(errors, "procd hotplug environment advisory must retain High severity")
+    advisory_by_id = {item.get("id"): item for item in advisories if isinstance(item, dict)}
+    expected_package_by_advisory = {
+        "GHSA-mj72-jhc6-x82j": "procd",
+        "GHSA-prm4-4v9v-r56r": "procd",
+        "GHSA-w2jm-pvcf-5gwp": "ustream-ssl",
+        "GHSA-43f3-wqwg-9588": "libiwinfo",
+    }
+    expected_advisory_uri_prefix = "https://github.com/openwrt/openwrt/security/advisories/"
+    for advisory_id, package_name in expected_package_by_advisory.items():
+        item = advisory_by_id.get(advisory_id)
+        if not isinstance(item, dict):
+            continue
+        if item.get("package") != package_name:
+            _error(errors, f"{advisory_id} must remain bound to package {package_name}")
+        if item.get("advisory_uri") != expected_advisory_uri_prefix + advisory_id:
+            _error(errors, f"{advisory_id} must retain its canonical upstream advisory URI")
+        package_record = package_map.get(package_name)
+        if isinstance(package_record, dict) and item.get("vendor_source_version") != package_record.get("vendor_source_version"):
+            _error(errors, f"{advisory_id} vendor package version must match the package-source assessment")
     if any(item.get("source_range_assessment") != "affected" for item in advisories if isinstance(item, dict)):
         _error(errors, "vendor source package revisions must remain marked in the affected range")
     if any(item.get("image_status") not in {"not_verified_without_installed_image_manifest","package_selected_by_public_8x_configuration_image_manifest_unverified"} for item in advisories if isinstance(item, dict)):
