@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0.0",
+  "observation_id": "fixture-unknown-001",
+  "work_id": "work:fixture:film-002",
+  "edition_id": null,
+  "provider_id": "fixture-provider",
+  "market_code": "US",
+  "offer_type": "unknown",
+  "availability": "unknown",
+  "data_freshness": "unknown",
+  "observed_at": "2026-12-20T15:00:00Z",
+  "valid_until": null,
+  "price": null,
+  "source": {
+    "adapter_id": "fixture-adapter-v1",
+    "source_kind": "fixture",
+    "source_record_id": "unknown-availability-01",
+    "source_uri": "https://example.invalid/fixture/unknown-availability-01",
+    "attribution": "Synthetic test fixture only"
+  }
+}
