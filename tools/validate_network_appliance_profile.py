@@ -159,23 +159,27 @@ def _validate_receipt_binding(
     receipt_schema: dict[str, Any],
     errors: list[str],
 ) -> None:
-    contract = profile["receipt_contract"]
-    if contract["schema_version"] != receipt_schema.get("properties", {}).get(
-        "schema_version", {}
-    ).get("const"):
+    contract = profile.get("receipt_contract")
+    if not isinstance(contract, dict):
+        _error(errors, "receipt_contract must be an object")
+        return
+
+    schema_version = contract.get("schema_version")
+    receipt_version = receipt_schema.get("properties", {}).get("schema_version", {})
+    if not isinstance(receipt_version, dict) or schema_version != receipt_version.get("const"):
         _error(errors, "receipt_contract.schema_version does not match the generic receipt schema")
 
-    subject_id = profile["portfolio_item_id"]
-    if contract["required_subject_portfolio_item_id"] != subject_id:
+    subject_id = profile.get("portfolio_item_id")
+    if contract.get("required_subject_portfolio_item_id") != subject_id:
         _error(errors, "receipt subject portfolio ID must exactly match portfolio_item_id")
 
-    profile_id = profile["profile_id"]
-    if contract["required_campaign_profile_id"] != profile_id:
+    profile_id = profile.get("profile_id")
+    if contract.get("required_campaign_profile_id") != profile_id:
         _error(errors, "receipt campaign profile ID must exactly match profile_id")
 
     defs = receipt_schema.get("$defs", {})
     for name, required_fields in REQUIRED_RECEIPT_DEFS.items():
-        section = defs.get(name)
+        section = defs.get(name) if isinstance(defs, dict) else None
         if not isinstance(section, dict):
             _error(errors, f"generic receipt schema is missing $defs.{name}")
             continue
@@ -208,7 +212,7 @@ def validate_profile_data(
         return [f"profile schema is invalid: {type(exc).__name__}"]
 
     validator = Draft202012Validator(profile_schema, format_checker=FormatChecker())
-    for problem in sorted(validator.iter_errors(profile), key=lambda item: list(item.absolute_path)):
+    for problem in sorted(validator.iter_errors(profile), key=lambda item: tuple(str(part) for part in item.absolute_path)):
         where = ".".join(str(part) for part in problem.absolute_path) or "$"
         _error(errors, f"{where}: {problem.message}")
 
@@ -217,8 +221,13 @@ def validate_profile_data(
 
     _validate_receipt_binding(profile, receipt_schema, errors)
 
-    suites = profile.get("suites", [])
-    suite_ids = [item.get("suite_id") for item in suites if isinstance(item, dict)]
+    raw_suites = profile.get("suites", [])
+    suites = raw_suites if isinstance(raw_suites, list) else []
+    suite_ids = [
+        item.get("suite_id")
+        for item in suites
+        if isinstance(item, dict) and isinstance(item.get("suite_id"), str)
+    ]
     if len(suite_ids) != len(set(suite_ids)):
         _error(errors, "suite IDs must be unique")
     if set(suite_ids) != REQUIRED_SUITE_IDS:
@@ -227,9 +236,14 @@ def validate_profile_data(
     tests = [
         test
         for suite in suites if isinstance(suite, dict)
-        for test in suite.get("tests", []) if isinstance(test, dict)
+        for test in (suite.get("tests", []) if isinstance(suite.get("tests", []), list) else [])
+        if isinstance(test, dict)
     ]
-    test_ids = [item.get("test_id") for item in tests]
+    test_ids = [
+        item.get("test_id")
+        for item in tests
+        if isinstance(item.get("test_id"), str)
+    ]
     if len(test_ids) != len(set(test_ids)):
         _error(errors, "test IDs must be globally unique")
     if set(test_ids) != REQUIRED_TEST_IDS:
@@ -240,7 +254,10 @@ def validate_profile_data(
             f"test ID set differs from the preregistered contract (missing={missing}, extra={extra})",
         )
 
-    execution_by_id = {item.get("test_id"): item.get("execution") for item in tests}
+    execution_by_id = {
+        item.get("test_id"): item.get("execution")
+        for item in tests if isinstance(item.get("test_id"), str)
+    }
     for test_id in REQUIRED_PHYSICAL_TEST_IDS:
         if execution_by_id.get(test_id) not in {
             "physical_required",
@@ -248,10 +265,15 @@ def validate_profile_data(
         }:
             _error(errors, f"{test_id} must remain a physical test")
 
-    ports = profile.get("subject", {}).get("ports", [])
+    subject = profile.get("subject", {})
+    if not isinstance(subject, dict):
+        subject = {}
+    raw_ports = subject.get("ports", [])
+    ports = raw_ports if isinstance(raw_ports, list) else []
     observed_ports = {
         item.get("port_group"): (item.get("count"), item.get("shared_resource"))
-        for item in ports if isinstance(item, dict)
+        for item in ports
+        if isinstance(item, dict) and isinstance(item.get("port_group"), str)
     }
     for group, expected in REQUIRED_PORT_GROUPS.items():
         if observed_ports.get(group) != expected:
@@ -277,36 +299,47 @@ def validate_profile_data(
         for frame in (64, 1518, 1522, 1526)
     }
     actual_rates: set[tuple[str, int]] = set()
-    for item in profile.get("line_rate_reference", []):
-        speed = item["link_speed"]
-        frame = item["frame_size_bytes"]
+    raw_rates = profile.get("line_rate_reference", [])
+    for item in (raw_rates if isinstance(raw_rates, list) else []):
+        if not isinstance(item, dict):
+            _error(errors, "line-rate reference entries must be objects")
+            continue
+        speed = item.get("link_speed")
+        frame = item.get("frame_size_bytes")
+        if speed not in {"10GbE", "2.5GbE", "1GbE"} or type(frame) is not int:
+            continue
         key = (speed, frame)
         if key in actual_rates:
             _error(errors, f"duplicate line-rate reference: {key}")
         actual_rates.add(key)
         gbps = {"10GbE": 10.0, "2.5GbE": 2.5, "1GbE": 1.0}[speed]
         on_wire = frame + 20
-        expected_pps = round(gbps * 1_000_000_000 / (on_wire * 8))
-        if item["on_wire_bytes"] != on_wire:
+        expected_pps = int(gbps * 1_000_000_000 / (on_wire * 8) + 0.5)
+        if item.get("on_wire_bytes") != on_wire:
             _error(errors, f"line-rate {key} has incorrect on_wire_bytes")
-        if item["theoretical_pps"] != expected_pps:
+        if item.get("theoretical_pps") != expected_pps:
             _error(errors, f"line-rate {key} has incorrect theoretical_pps")
 
     if actual_rates != expected_rates:
         _error(errors, "line-rate table must cover all 12 speed/frame combinations exactly")
 
-    test_by_id = {item.get("test_id"): item for item in tests}
+    test_by_id = {
+        item.get("test_id"): item
+        for item in tests if isinstance(item.get("test_id"), str)
+    }
     arp_test = test_by_id.get("switch-tagged-vlan-host-arp", {})
-    if not any("SVI" in str(item) or "router" in str(item).lower() for item in arp_test.get("negative_controls", [])):
+    arp_controls = arp_test.get("negative_controls", []) if isinstance(arp_test, dict) else []
+    if not any("SVI" in str(item) or "router" in str(item).lower() for item in arp_controls):
         _error(errors, "same-VLAN ARP test must retain the router-SVI false-positive control")
 
     tag_test = test_by_id.get("switch-vlan-tag-preservation", {})
-    if not any("QinQ" in str(item) for item in tag_test.get("negative_controls", [])):
+    tag_controls = tag_test.get("negative_controls", []) if isinstance(tag_test, dict) else []
+    if not any("QinQ" in str(item) for item in tag_controls):
         _error(errors, "VLAN tag test must retain the QinQ tag-loss negative control")
 
     if profile.get("status") != "draft_not_qualified":
         _error(errors, "candidate profile must remain draft_not_qualified until physical gates are evidenced")
-    if profile.get("subject", {}).get("physical_identity_state") != "vendor_documented_only":
+    if subject.get("physical_identity_state") != "vendor_documented_only":
         _error(errors, "uninspected candidate must remain vendor_documented_only")
     if not any("not secure-boot qualified" in item.lower() for item in profile.get("non_claims", [])):
         _error(errors, "profile must explicitly disclaim secure-boot qualification")
