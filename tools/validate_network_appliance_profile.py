@@ -102,6 +102,9 @@ REQUIRED_TARGET_METRICS = frozenset({
     "independent-build-artifact-reproducibility",
     "first-boot-shared-credential-exposure",
     "overlay-segment-unauthorized-flows",
+    "security-advisory-package-coverage",
+    "high-severity-security-remediation-hours",
+    "unresolved-high-critical-advisories-at-production-release",
 })
 REQUIRED_ORACLE_IDS = frozenset({
     "static-config-model",
@@ -468,6 +471,61 @@ def validate_profile_data(
             _error(errors, f"{metric_id} must retain a zero-event target")
         elif required_phrase not in str(target.get("conditions", "")).lower():
             _error(errors, f"{metric_id} must preserve its explicit security condition")
+
+    security = profile.get("security_advisory_snapshot", {})
+    if not isinstance(security, dict):
+        security = {}
+    if security.get("snapshot_date") != "2026-12-20":
+        _error(errors, "security advisory snapshot date must match the reviewed source snapshot")
+    if security.get("vendor_source_baseline_id") != "bpirouteros-v1.6.1":
+        _error(errors, "security advisory snapshot must bind to the vendor software baseline")
+    if security.get("openwrt_release_tag") != "v25.12.6":
+        _error(errors, "security advisory snapshot must preserve the exact vendor OpenWrt release base")
+    packages_raw = security.get("package_source_assessments", [])
+    packages = packages_raw if isinstance(packages_raw, list) else []
+    package_map = {item.get("package"): item for item in packages if isinstance(item, dict)}
+    if set(package_map) != {"procd", "ustream-ssl", "libiwinfo"}:
+        _error(errors, "security advisory snapshot must contain procd, ustream-ssl and libiwinfo assessments")
+    expected_package_state = {
+        "procd": ("2026.03.13~58eb263d-r1", "2026.03.13~58eb263d-r2", "5299b4cf6ea646515f92b23bd01167ff835d4f29"),
+        "ustream-ssl": ("2026.03.01~99f1c0db-r1", "2026.03.01~99f1c0db-r2", "7f9fa5fa0fb6f50fd2553288aec826434db6421e"),
+        "libiwinfo": ("2026.05.26~66bdd1a071895d91babc9b9228bb84626bbce226-r1", "2026.12.16~fddb8642", "b0bd55820215ecef8677cee9447219ea806ec4fc"),
+    }
+    for package, (vendor_version, fixed_version, fix_commit) in expected_package_state.items():
+        item = package_map.get(package)
+        if not isinstance(item, dict):
+            continue
+        if item.get("vendor_source_version") != vendor_version:
+            _error(errors, f"{package} vendor baseline version differs from the reviewed v1.6.1 source")
+        if item.get("fixed_stable_branch_version") != fixed_version or item.get("fixed_stable_branch_commit") != fix_commit:
+            _error(errors, f"{package} stable branch fix reference/version drifted")
+        if item.get("source_assessment") != "affected_source_package_revision":
+            _error(errors, f"{package} source revision must remain recorded in the affected range")
+        if item.get("vendor_public_source_has_specific_backport") is not False:
+            _error(errors, f"{package} vendor public source assessment must disclose no specific backport found")
+    iwinfo = package_map.get("libiwinfo", {})
+    if isinstance(iwinfo, dict) and "CONFIG_PACKAGE_iwinfo=y" not in str(iwinfo.get("vendor_image_selection", "")):
+        _error(errors, "libiwinfo assessment must retain the explicit 8X package selection")
+    admission = security.get("release_admission", {})
+    if not isinstance(admission, dict) or "blocked" not in str(admission.get("current_vendor_baseline_disposition", "")).lower():
+        _error(errors, "vendor release baseline must remain blocked pending fixed packages or explicit review")
+    if not isinstance(admission, dict) or "not_verified" not in str(admission.get("package_manifest_status", "")).lower():
+        _error(errors, "installed image package manifest must remain unverified until a build/image receipt is supplied")
+    rem = security.get("remediation_targets", {})
+    if not isinstance(rem, dict) or rem.get("high_severity_hours") != 72 or rem.get("critical_severity_hours") != 24 or rem.get("moderate_severity_days") != 14:
+        _error(errors, "security remediation time targets must remain 24h critical / 72h high / 14d moderate")
+
+    security_targets = {
+        target.get("metric"): target
+        for target in profile.get("proposed_targets", [])
+        if isinstance(target, dict) and isinstance(target.get("metric"), str)
+    }
+    for metric in ("security-advisory-package-coverage","unresolved-high-critical-advisories-at-production-release"):
+        if not isinstance(security_targets.get(metric), dict) or security_targets[metric].get("target") != 0 and metric == "unresolved-high-critical-advisories-at-production-release":
+            _error(errors, f"{metric} must preserve its security release gate")
+    for metric, expected in (("security-advisory-package-coverage",1),("high-severity-security-remediation-hours",72),("unresolved-high-critical-advisories-at-production-release",0)):
+        if not isinstance(security_targets.get(metric), dict) or security_targets[metric].get("target") != expected:
+            _error(errors, f"{metric} target differs from the preregistered security policy")
 
     oracle_items = profile.get("assurance_oracles", [])
     oracle_items = oracle_items if isinstance(oracle_items, list) else []
