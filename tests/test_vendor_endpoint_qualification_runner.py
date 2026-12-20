@@ -100,7 +100,9 @@ class QualificationRunnerContractTests(unittest.TestCase):
                 "import unittest\n"
                 "class WorkerDiscoveryTests(unittest.TestCase):\n"
                 "    def test_discovery_runs(self):\n"
-                "        self.assertTrue(True)\n",
+                "        self.assertTrue(True)\n"
+                "    def test_expected_failure_is_fingerprinted(self):\n"
+                "        self.fail('synthetic failure fixture')\n",
                 encoding="utf-8",
             )
             with tempfile.TemporaryDirectory(
@@ -115,11 +117,23 @@ class QualificationRunnerContractTests(unittest.TestCase):
                             "test_vendor_endpoint_qualification_runner.py",
                             summary_path,
                         )
-                    self.assertEqual(rc, 0)
                     summary = json.loads(summary_path.read_text(encoding="utf-8"))
-                    self.assertEqual(summary["state"], "passed")
-                    self.assertEqual(summary["tests_run"], 1)
+                    expected_id = (
+                        "worker_fixture.test_vendor_endpoint_qualification_runner."
+                        "WorkerDiscoveryTests.test_expected_failure_is_fingerprinted"
+                    )
+                    expected_fingerprint = hashlib.sha256(
+                        expected_id.encode("utf-8")
+                    ).hexdigest()
+                    self.assertEqual(rc, 1)
+                    self.assertEqual(summary["state"], "failed")
+                    self.assertEqual(summary["tests_run"], 2)
+                    self.assertEqual(summary["failures"], 1)
+                    self.assertEqual(summary["errors"], 0)
                     self.assertEqual(summary["discovery_errors"], 0)
+                    self.assertEqual(
+                        summary["failure_fingerprints"], [expected_fingerprint]
+                    )
                 finally:
                     os.chdir(old_cwd)
                     sys.path[:] = old_sys_path
@@ -1060,6 +1074,7 @@ class QualificationRunnerContractTests(unittest.TestCase):
             "pattern": "test_vendor_endpoint_qualification_runner.py", "state": "passed", "tests_run": 0, "failures": 0, "errors": 0,
             "skipped": 0, "expected_failures": 0, "unexpected_successes": 0,
             "discovery_errors": 0,
+            "failure_fingerprints": [],
         }))
 
     def test_suite_success_rejects_boolean_test_counts(self) -> None:
@@ -1068,11 +1083,13 @@ class QualificationRunnerContractTests(unittest.TestCase):
             "pattern": "test_vendor_endpoint_qualification_runner.py", "state": "passed", "tests_run": True, "failures": 0, "errors": 0,
             "skipped": 0, "expected_failures": 0, "unexpected_successes": 0,
             "discovery_errors": 0,
+            "failure_fingerprints": [],
         }))
         self.assertFalse(qualification.successful_suite({
             "pattern": "test_vendor_endpoint_qualification_runner.py", "state": "passed", "tests_run": 1, "failures": False, "errors": 0,
             "skipped": 0, "expected_failures": 0, "unexpected_successes": 0,
             "discovery_errors": 0,
+            "failure_fingerprints": [],
         }))
 
     def test_suite_success_rejects_unregistered_suite_identity(self) -> None:
@@ -1086,6 +1103,7 @@ class QualificationRunnerContractTests(unittest.TestCase):
             "expected_failures": 0,
             "unexpected_successes": 0,
             "discovery_errors": 0,
+            "failure_fingerprints": [],
         }))
 
     def test_suite_success_rejects_skips_even_when_test_runner_is_successful(self) -> None:
@@ -1093,6 +1111,7 @@ class QualificationRunnerContractTests(unittest.TestCase):
             "pattern": "test_vendor_endpoint_qualification_runner.py", "state": "passed", "tests_run": 1, "failures": 0, "errors": 0,
             "skipped": 1, "expected_failures": 0, "unexpected_successes": 0,
             "discovery_errors": 0,
+            "failure_fingerprints": [],
         }))
 
     def test_worker_summary_contract_accepts_only_clean_pass_evidence(self) -> None:
