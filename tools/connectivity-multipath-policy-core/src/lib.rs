@@ -401,6 +401,7 @@ fn aggregate_candidate(
         .iter()
         .map(|allocation| allocation.shared_risk_group.as_str())
         .collect();
+    let distinct_shared_risk_groups = groups.len();
 
     Some(Candidate {
         allocations,
@@ -408,7 +409,7 @@ fn aggregate_candidate(
         cost_micros: cost,
         energy_uwh: energy,
         reorder_exposure_bytes: reorder_exposure,
-        distinct_shared_risk_groups: groups.len(),
+        distinct_shared_risk_groups,
     })
 }
 
@@ -797,10 +798,13 @@ mod tests {
 
     #[test]
     fn mixed_currency_paths_are_excluded_before_ranking() {
+        // Isolate currency filtering from the independent deadline constraint.
+        let mut req = request();
+        req.deadline_us = None;
         let mut usd = path("usd", 1_000, 100_000_000, 1, "usd");
         usd.cost_currency = "USD".to_owned();
         let zar = path("zar", 10_000, 10_000_000, 10, "zar");
-        let result = evaluate(&request(), &[usd, zar], Strategy::LowestCost).expect("valid inputs");
+        let result = evaluate(&req, &[usd, zar], Strategy::LowestCost).expect("valid inputs");
         assert_eq!(result.mode, DecisionMode::SinglePath);
         assert_eq!(result.allocations[0].path_id, "zar");
         assert_eq!(result.exclusions[0].reason, "cost_currency_mismatch");
