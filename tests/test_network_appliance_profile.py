@@ -367,6 +367,23 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         profile["statistical_policy"]["vlan_negative_policy"]["require_wire_observer"] = False
         self.assertTrue(any("wire observation" in item for item in self.validate(profile)))
 
+    def test_10g_combo_link_stability_test_is_mandatory(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        suite = next(x for x in profile["suites"] if x["suite_id"] == "performance-energy")
+        suite["tests"] = [x for x in suite["tests"] if x["test_id"] != "performance-10g-link-stability"]
+        self.assertTrue(any("10G combo link-stability physical test is required" in item for item in self.validate(profile)))
+
+    def test_10g_combo_flap_target_cannot_be_weakened(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        target = next(x for x in profile["proposed_targets"] if x["metric"] == "10g-combo-link-flaps")
+        target["target"] = 1
+        self.assertTrue(any("10G combo link-stability target" in item for item in self.validate(profile)))
+
+    def test_informal_external_observation_cannot_be_formal_ranking_evidence(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["external_observed_baselines"][0]["admissible_for_formal_ranking"] = True
+        self.assertTrue(any("cannot be admitted to formal SOTA ranking" in item for item in self.validate(profile)))
+
     def test_required_competitive_benchmark_targets_cannot_be_removed(self) -> None:
         profile = copy.deepcopy(self.profile)
         profile["proposed_targets"] = [
