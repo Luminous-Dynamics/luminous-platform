@@ -20,7 +20,8 @@
     "benchmarks",
     "required_metrics",
     "evidence_classes",
-    "explicit_non_claims"
+    "explicit_non_claims",
+    "external_paper_baselines"
   ],
   "properties": {
     "schema_version": {
@@ -166,6 +167,12 @@
           },
           "scheduler_not_defined_by_transport_document": {
             "type": "boolean"
+          },
+          "rfc_number": {
+            "const": 10069
+          },
+          "address_discovery_not_defined_by_transport_document": {
+            "const": true
           }
         }
       }
@@ -297,6 +304,129 @@
         "same_cost_currency_required": {
           "const": true
         }
+      }
+    },
+    "external_paper_baselines": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "doi",
+          "publication",
+          "reported_deadline_adherence_improvement_percent",
+          "experiment_environment",
+          "exact_implementation_commit_pinned",
+          "reproduction_status",
+          "comparison_rule"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "damps-tmc-2026",
+              "cadamps-tmc-2026"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "doi": {
+            "const": "10.1109/TMC.2026.3731179"
+          },
+          "publication": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "reported_deadline_adherence_improvement_percent": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "minimum",
+              "maximum"
+            ],
+            "properties": {
+              "minimum": {
+                "type": "number",
+                "minimum": 0
+              },
+              "maximum": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "reported_average_cost_per_packet_reduction_percent": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "minimum",
+              "maximum"
+            ],
+            "properties": {
+              "minimum": {
+                "type": "number",
+                "minimum": 0
+              },
+              "maximum": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "experiment_environment": {
+            "const": "MPQUIC and Mininet as described by the paper"
+          },
+          "exact_implementation_commit_pinned": {
+            "const": false
+          },
+          "reproduction_status": {
+            "const": "paper_results_only_reproduction_required"
+          },
+          "comparison_rule": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "id": {
+                  "const": "cadamps-tmc-2026"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "reported_average_cost_per_packet_reduction_percent"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "id": {
+                  "const": "damps-tmc-2026"
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "reported_average_cost_per_packet_reduction_percent"
+                ]
+              }
+            }
+          }
+        ]
       }
     }
   }

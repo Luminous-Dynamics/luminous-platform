@@ -2,7 +2,7 @@
   "schema_version": "luminous.lnf-multipath-scheduling-profile.v1",
   "profile_id": "lnf-multipath-session-scheduling-v1",
   "status": "draft_targets_not_results",
-  "reviewed_on": "2026-11-02",
+  "reviewed_on": "2026-12-20",
   "objective": "Compare deterministic single-path and multipath session scheduling over the same broker-admitted path observations and useful-task workload.",
   "ownership_boundary": {
     "broker_owns_path_eligibility": true,
@@ -42,11 +42,13 @@
     },
     {
       "id": "multipath-quic",
-      "status": "iesg_approved_proposed_standard_rfc_editor_queue_as_of_2026-11-02",
-      "document": "draft-ietf-quic-multipath-21",
+      "status": "published_proposed_standard_rfc_10069",
+      "document": "RFC 10069",
       "pin_required": true,
       "peer_support_required": true,
-      "scheduler_not_defined_by_transport_document": true
+      "scheduler_not_defined_by_transport_document": true,
+      "rfc_number": 10069,
+      "address_discovery_not_defined_by_transport_document": true
     }
   ],
   "scenario_ids": [
@@ -172,7 +174,7 @@
   "explicit_non_claims": [
     "No claim that theoretical path bandwidths sum to achieved application goodput",
     "No claim that gateway failover is simultaneous subflow scheduling",
-    "No claim that Multipath QUIC is an RFC until publication is confirmed",
+    "No claim that RFC 10069 specifies address discovery or application packet scheduling",
     "No claim that a modelled schedule is an observed transport packet schedule",
     "No claim of SOTA superiority before matched pinned transport runs",
     "No claim of production readiness or network actuation",
@@ -188,5 +190,39 @@
     "redundant_transmission_is_separate_reliability_energy_control": true,
     "same_workload_and_path_trace_required": true,
     "same_cost_currency_required": true
-  }
+  },
+  "external_paper_baselines": [
+    {
+      "id": "damps-tmc-2026",
+      "name": "DaMPS — Deadline-Aware Multipath Packet Scheduler",
+      "doi": "10.1109/TMC.2026.3731179",
+      "publication": "IEEE Transactions on Mobile Computing, Volume 25, Issue 12, December 2026",
+      "reported_deadline_adherence_improvement_percent": {
+        "minimum": 6.37,
+        "maximum": 63.05
+      },
+      "experiment_environment": "MPQUIC and Mininet as described by the paper",
+      "exact_implementation_commit_pinned": false,
+      "reproduction_status": "paper_results_only_reproduction_required",
+      "comparison_rule": "Do not compare headline percentages until transport version, scheduler source, workload, path traces, cost model, congestion control and Mininet conditions are matched."
+    },
+    {
+      "id": "cadamps-tmc-2026",
+      "name": "CaDaMPS — Cost-Aware DaMPS",
+      "doi": "10.1109/TMC.2026.3731179",
+      "publication": "IEEE Transactions on Mobile Computing, Volume 25, Issue 12, December 2026",
+      "reported_deadline_adherence_improvement_percent": {
+        "minimum": 5.32,
+        "maximum": 61.44
+      },
+      "reported_average_cost_per_packet_reduction_percent": {
+        "minimum": 20,
+        "maximum": 59
+      },
+      "experiment_environment": "MPQUIC and Mininet as described by the paper",
+      "exact_implementation_commit_pinned": false,
+      "reproduction_status": "paper_results_only_reproduction_required",
+      "comparison_rule": "Measure useful on-time application work, monetary cost, energy, duplicate bytes, receiver reordering, fairness and policy violations; do not score throughput alone."
+    }
+  ]
 }
