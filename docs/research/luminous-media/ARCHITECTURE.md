@@ -232,7 +232,7 @@ HDMI 2.2 is a forward-looking interface option, not an MVP requirement. Its 96 G
 ## 13. Research references
 
 - DVB-I service discovery and programme metadata: https://dvb.org/solutions/service-discovery-metadata/
-- HbbTV 2.0.4 specifications and errata: https://www.hbbtv.org/resource-library/specifications/
+- HbbTV 2.0.5 specifications and errata: https://www.hbbtv.org/resource-library/specifications/
 - ATSC 3.0 system and interactive applications: https://www.atsc.org/atsc-documents/type/3-0-standards/
 - MPEG-DASH (ISO/IEC 23009): https://www.mpeg.org/standards/MPEG-DASH/
 - HDMI 2.2 overview: https://www.hdmi.org/spec/hdmi2
