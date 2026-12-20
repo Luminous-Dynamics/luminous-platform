@@ -1,4 +1,5 @@
 pub mod identity;
+pub mod ranking;
 
 //! Small, provider-neutral domain core for Luminous Media.
 //! This crate never fetches provider data or plays protected streams.
