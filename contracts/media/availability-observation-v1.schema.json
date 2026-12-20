@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luminousdynamics.io/schemas/media/availability-observation-v1.schema.json",
+  "title": "Luminous Media Availability Observation v1",
+  "description": "A time-bounded statement about a provider offer in a market. It does not encode or prove a user's account entitlement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "observation_id",
+    "work_id",
+    "provider_id",
+    "market_code",
+    "offer_type",
+    "availability",
+    "data_freshness",
+    "observed_at",
+    "source"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "observation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "work_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "edition_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 256
+    },
+    "provider_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "market_code": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "offer_type": {
+      "type": "string",
+      "enum": [
+        "subscription_included",
+        "ad_supported",
+        "rental",
+        "purchase",
+        "free",
+        "broadcast",
+        "unknown"
+      ]
+    },
+    "availability": {
+      "type": "string",
+      "enum": [
+        "available",
+        "unavailable",
+        "unknown"
+      ]
+    },
+    "data_freshness": {
+      "type": "string",
+      "enum": [
+        "current",
+        "stale",
+        "unknown"
+      ]
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "valid_until": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "price": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "currency",
+        "amount_minor"
+      ],
+      "properties": {
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "amount_minor": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "adapter_id",
+        "source_kind",
+        "attribution"
+      ],
+      "properties": {
+        "adapter_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "source_kind": {
+          "type": "string",
+          "enum": [
+            "licensed_api",
+            "provider_feed",
+            "public_dataset",
+            "user_asserted",
+            "local_library",
+            "fixture",
+            "unknown"
+          ]
+        },
+        "source_record_id": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "source_uri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "attribution": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      }
+    }
+  }
+}

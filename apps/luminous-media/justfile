@@ -1,0 +1,13 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+fmt:
+    cargo fmt --all -- --check
+
+test:
+    cargo test -p luminous-media-core
+
+serve:
+    cd apps/web && trunk serve --address 127.0.0.1
+
+build:
+    cd apps/web && trunk build --release

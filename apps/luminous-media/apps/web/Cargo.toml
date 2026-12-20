@@ -1,0 +1,13 @@
+[package]
+name = "luminous-media-web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+leptos = { version = "0.8.23", features = ["csr"] }
+luminous-media-core = { path = "../../crates/media-core" }
+console_error_panic_hook = "0.1"
+web-sys = { version = "0.3", features = ["Window", "Storage"] }

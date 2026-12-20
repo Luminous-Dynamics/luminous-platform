@@ -1,0 +1,355 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luminousdynamics.io/schemas/media/provider-capability-v1.schema.json",
+  "title": "Luminous Media Provider Capability Profile v1",
+  "description": "Describes declared adapter capabilities. This is not provider attestation and never proves a user's entitlement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "provider",
+    "market_codes",
+    "observed_at",
+    "expires_at",
+    "capabilities",
+    "authentication",
+    "launch_policy",
+    "data_policy",
+    "evidence",
+    "demo_only"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "display_name",
+        "category"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "subscription_streaming",
+            "broadcaster",
+            "personal_library",
+            "rental_store",
+            "unknown"
+          ]
+        },
+        "website_uri": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "market_codes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{2}$"
+      },
+      "maxItems": 260
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "catalog_search",
+        "availability_feed",
+        "entitlement_check",
+        "deep_link_browse",
+        "deep_link_play",
+        "progress_read",
+        "progress_write",
+        "subscription_management",
+        "live_schedule",
+        "accessibility_metadata",
+        "first_party_playback"
+      ],
+      "properties": {
+        "catalog_search": {
+          "type": "string",
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown"
+          ]
+        },
+        "availability_feed": {
+          "type": "string",
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown"
+          ]
+        },
+        "entitlement_check": {
+          "type": "string",
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown"
+          ]
+        },
+        "deep_link_browse": {
+          "type": "string",
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown"
+          ]
+        },
+        "deep_link_play": {
+          "type": "string",
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown"
+          ]
+        },
+        "progress_read": {
+          "type": "string",
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown"
+          ]
+        },
+        "progress_write": {
+          "type": "string",
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown"
+          ]
+        },
+        "subscription_management": {
+          "type": "string",
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown"
+          ]
+        },
+        "live_schedule": {
+          "type": "string",
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown"
+          ]
+        },
+        "accessibility_metadata": {
+          "type": "string",
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown"
+          ]
+        },
+        "first_party_playback": {
+          "type": "string",
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "authentication": {
+      "type": "string",
+      "enum": [
+        "none",
+        "oauth2",
+        "device_code",
+        "provider_app_only",
+        "user_managed",
+        "unknown"
+      ]
+    },
+    "launch_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "supported",
+        "https_domains",
+        "custom_schemes",
+        "requires_user_confirmation"
+      ],
+      "properties": {
+        "supported": {
+          "type": "string",
+          "enum": [
+            "supported",
+            "unsupported",
+            "unknown"
+          ]
+        },
+        "https_domains": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^(?=.{1,253}$)([a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,}$"
+          }
+        },
+        "custom_schemes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9+.-]{1,31}$"
+          }
+        },
+        "requires_user_confirmation": {
+          "type": "boolean"
+        }
+      }
+    },
+    "data_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "terms_uri",
+        "privacy_uri",
+        "attribution_required",
+        "attribution_text",
+        "max_cache_seconds",
+        "credential_storage"
+      ],
+      "properties": {
+        "terms_uri": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri"
+        },
+        "privacy_uri": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri"
+        },
+        "attribution_required": {
+          "type": "boolean"
+        },
+        "attribution_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500
+        },
+        "max_cache_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 31536000
+        },
+        "credential_storage": {
+          "type": "string",
+          "enum": [
+            "none",
+            "os_credential_store",
+            "provider_managed",
+            "user_managed",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "capability",
+          "status",
+          "evidence_kind",
+          "observed_at"
+        ],
+        "properties": {
+          "capability": {
+            "type": "string",
+            "enum": [
+              "catalog_search",
+              "availability_feed",
+              "entitlement_check",
+              "deep_link_browse",
+              "deep_link_play",
+              "progress_read",
+              "progress_write",
+              "subscription_management",
+              "live_schedule",
+              "accessibility_metadata",
+              "first_party_playback",
+              "launch_policy"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "supported",
+              "unsupported",
+              "unknown"
+            ]
+          },
+          "evidence_kind": {
+            "type": "string",
+            "enum": [
+              "provider_documentation",
+              "provider_contract",
+              "manual_test",
+              "automated_test",
+              "user_report",
+              "fixture",
+              "unknown"
+            ]
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_uri": {
+            "type": "string",
+            "format": "uri"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      }
+    },
+    "demo_only": {
+      "type": "boolean"
+    }
+  }
+}
