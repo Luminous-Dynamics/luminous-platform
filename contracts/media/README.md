@@ -25,3 +25,13 @@ Validate schemas as JSON Schema Draft 2020-12. A conforming consumer should:
 5. never infer playback success from a launch intent.
 
 The contracts are a research baseline, not a provider API specification, legal opinion, or claim of production qualification. They should be versioned and reviewed before implementation.
+
+## Local smoke checks
+
+Run the dependency-free contract/fixture invariant checks with:
+
+```bash
+python3 contracts/media/check_contracts.py
+```
+
+This is a focused smoke test, not a full JSON Schema Draft 2020-12 validator. Use a conforming JSON Schema validator for complete schema validation and provider adapters for real integration conformance.
