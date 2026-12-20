@@ -41,6 +41,10 @@ REQUIRED_TEST_IDS = frozenset({
     "performance-thermal-soak",
     "performance-energy-per-delivered-byte",
     "performance-10g-link-stability",
+    "software-baseline-provenance",
+    "switch-combo-media-provisioning",
+    "routing-ipv6-multiwan-failover",
+    "routing-dns-policy-and-encrypted-dns",
 })
 REQUIRED_PHYSICAL_TEST_IDS = frozenset({
     "identity-board-revision",
@@ -63,6 +67,12 @@ REQUIRED_PHYSICAL_TEST_IDS = frozenset({
     "performance-thermal-soak",
     "performance-energy-per-delivered-byte",
     "performance-10g-link-stability",
+    "switch-combo-media-provisioning",
+    "routing-ipv6-multiwan-failover",
+    "routing-dns-policy-and-encrypted-dns",
+})
+REQUIRED_SOFTWARE_ONLY_TEST_IDS = frozenset({
+    "software-baseline-provenance",
 })
 REQUIRED_PORT_GROUPS = {
     "10g_combo_pairs": (2, True),
@@ -82,6 +92,10 @@ REQUIRED_TARGET_METRICS = frozenset({
     "component-inventory-declaration-completeness",
     "physical-test-evidence-binding",
     "update-interruption-recovery-success",
+    "ipv6-multiwan-failover-parity",
+    "dns-policy-enforcement-coverage",
+    "software-source-manifest-completeness",
+    "independent-build-artifact-reproducibility",
 })
 REQUIRED_ORACLE_IDS = frozenset({
     "static-config-model",
@@ -365,6 +379,49 @@ def validate_profile_data(
         or "five independent repetitions" not in str(link_stability_target.get("conditions", ""))
     ):
         _error(errors, "10G combo link-stability target must require zero flaps over 10 minutes and five independent repetitions")
+
+    software_baselines = profile.get("software_baselines", [])
+    software_baselines = software_baselines if isinstance(software_baselines, list) else []
+    baseline_ids = [item.get("baseline_id") for item in software_baselines if isinstance(item, dict) and isinstance(item.get("baseline_id"), str)]
+    if len(baseline_ids) != len(set(baseline_ids)):
+        _error(errors, "software baseline IDs must be unique")
+    expected_baseline_ids = {"openwrt-upstream-base-v25.12.6", "bpirouteros-v1.6.1"}
+    if set(baseline_ids) != expected_baseline_ids:
+        _error(errors, "software baseline inventory must include exact upstream OpenWrt and BpiRouterOS v1.6.1 baselines")
+    baseline_map = {item.get("baseline_id"): item for item in software_baselines if isinstance(item, dict) and isinstance(item.get("baseline_id"), str)}
+    vendor = baseline_map.get("bpirouteros-v1.6.1", {})
+    if isinstance(vendor, dict):
+        if vendor.get("source_revision") != "f6efe3b5a4f5df68327fc59a16639f527d349518" or vendor.get("release") != "v1.6.1":
+            _error(errors, "BpiRouterOS baseline must remain pinned to the reviewed v1.6.1 source revision")
+        if vendor.get("board_patch_file_count") != 87:
+            _error(errors, "BpiRouterOS 8X board patch count must remain pinned at 87")
+        series = vendor.get("mxl_patch_series", {})
+        if not isinstance(series, dict) or (series.get("file_count") != 41 or series.get("do_not_submit_patch_count") != 3 or len(series.get("do_not_submit_patches", [])) != 3):
+            _error(errors, "BpiRouterOS MxL862xx series must preserve 41 patches including three DO-NOT-SUBMIT patches")
+        ui = vendor.get("proprietary_ui", {})
+        if not isinstance(ui, dict) or (ui.get("present") is not True or ui.get("redistribution_status") != "prior_written_permission_required_for_redistribution_sublicensing_sale_or_white_label_derivative"):
+            _error(errors, "vendor proprietary UI must retain its explicit prior-written-permission boundary")
+        closure = vendor.get("source_closure", {})
+        if not isinstance(closure, dict) or (closure.get("network_fetch_required") is not True or closure.get("byte_identical_output_claimed") is not False or closure.get("source_delivery_record_present") is not False or closure.get("original_firmware_input_lock_present") is not False):
+            _error(errors, "BpiRouterOS source closure must not be described as hermetic or byte-identical")
+        if vendor.get("admissible_for_software_comparison") is not True or vendor.get("admissible_for_physical_qualification") is not False:
+            _error(errors, "vendor baseline is software-comparison evidence only, not physical qualification evidence")
+        limitations = vendor.get("documented_product_limitations", [])
+        for pair in [("Multi-WAN failover","IPv4-only"),("DNS-over-HTTPS","cannot block"),("bidirectional","Tailscale"),("full","install"),("2.5G","optical")]:
+            if not any(pair[0].lower() in str(item).lower() and pair[1].lower() in str(item).lower() for item in limitations):
+                _error(errors, f"BpiRouterOS baseline is missing documented limitation: {pair[0]} {pair[1]}")
+        coverage = vendor.get("test_coverage", {})
+        if not isinstance(coverage, dict) or coverage.get("physical_board_acceptance") != "not_reported_in_this_profile":
+            _error(errors, "vendor software baseline must not claim physical board acceptance")
+        if isinstance(coverage, dict) and not all("test" in str(item).lower() or "patch" in str(item).lower() for item in coverage.get("static_test_paths", [])):
+            _error(errors, "vendor static test paths must remain identified as software-level tests")
+    test_exec = {test.get("test_id"): test.get("execution") for suite in profile.get("suites", []) if isinstance(suite, dict) for test in suite.get("tests", []) if isinstance(test, dict) and isinstance(test.get("test_id"), str)}
+    for test_id in REQUIRED_SOFTWARE_ONLY_TEST_IDS:
+        if test_exec.get(test_id) != "software_only":
+            _error(errors, f"{test_id} must remain software_only and cannot masquerade as a physical test")
+    for test_id in ("switch-combo-media-provisioning","routing-ipv6-multiwan-failover","routing-dns-policy-and-encrypted-dns"):
+        if test_exec.get(test_id) != "physical_required":
+            _error(errors, f"{test_id} must remain physical_required for the exact appliance product profile")
 
     oracle_items = profile.get("assurance_oracles", [])
     oracle_items = oracle_items if isinstance(oracle_items, list) else []
