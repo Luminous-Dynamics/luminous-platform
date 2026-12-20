@@ -337,12 +337,24 @@ The adversarial suite covers mismatched profile/suite/test IDs, synthetic-to-phy
 - **Mycelix:** privacy-safe provenance/witness layer only; secrets and sensitive customer topology stay out of shared public storage.
 - **Luminous Edge:** composition and deployment profile; composition does not promote imported hardware maturity.
 
+## 7.1 Vendor software baseline and product-behavior qualification
+
+The profile distinguishes three software positions: upstream OpenWrt 25.12.6, BpiRouterOS 1.6.1 (vendor distribution), and the proposed Luminous product profile. The vendor release is pinned to its public source revision, release/feed lock and 8X board patch inventory. Its MxL driver stack contains 41 patches, three retaining upstream `DO-NOT-SUBMIT` labels. Its proprietary UI/APID is separately licensed; the public source path builds without it but omits the equivalent Web/APID functionality. The source checkout fetches upstream trees/feeds and Go dependencies over the network, does not claim byte-identical output, and does not include the original firmware-input lock itself.
+
+Four qualification tests separate software provenance from physical device behavior:
+- `software-baseline-provenance` is static/software-only. It audits source, release/feed, patch/config, binary, licence and toolchain closure; it cannot count as a physical test.
+- `switch-combo-media-provisioning` physically qualifies the two 8X combo ports, bootloader state, copper/SFP overlays, OTA versus full-install migration and module support.
+- `routing-ipv6-multiwan-failover` checks IPv4/IPv6 failover and failback independently, including upstream blackholes, RA/PD, ND, default-route cleanup and policy parity. The vendor distribution baseline explicitly fails IPv6-failover parity until a tested implementation exists.
+- `routing-dns-policy-and-encrypted-dns` tests approved resolver paths, plaintext DNS, DoT/DoQ and a frozen list of known DoH endpoints. Unknown DoH over arbitrary HTTPS remains indeterminate unless a tested egress allowlist or application-aware control covers it; no universal DoH blocking claim is made.
+
+The vendor feature-guide limitations (IPv4-only Multi-WAN failover, DoH bypass, bidirectional Tailscale subnet sharing and full-install requirements for some 8X SFP migrations) are software comparison findings, not assertions about the silicon. Rerun the profile for every exact software tuple. Physical acceptance receipts must include the image digest and component version set.
+
 ## 8.1 XAP and NET-OSI-001 traceability
 
 The machine-readable `assurance_mapping` binds this device profile to exact existing owner records:
 - XAP control matrix [PR #498](https://github.com/Luminous-Dynamics/luminous-platform/pull/498) / architecture issue [#497](https://github.com/Luminous-Dynamics/luminous-platform/issues/497): nine source controls span L1–L3.
 - NET-OSI-001 [#499](https://github.com/Luminous-Dynamics/luminous-platform/issues/499): the existing `luminous-l2l3-deployment-profile` schema and empty template own site-wide inventory, routes, DNS, enforcement and completeness.
-- This appliance profile maps its 20 physical tests only to controls it can actually exercise. L2 admission/802.1X, link confidentiality/integrity (MACsec/WPA3), repair/tamper and DNS are explicitly marked external or uncovered where the current board test suite has no test.
+- This appliance profile maps its 23 physical tests and 1 software-only test only to controls it can actually exercise. L2 admission/802.1X, link confidentiality/integrity (MACsec/WPA3), repair/tamper and DNS are explicitly marked external or uncovered where the current board test suite has no test.
 
 The exact XAP control IDs are retained: `L1-BOOT-001`, `L1-FW-002`, `L1-LIFECYCLE-003`, `L2-ADMISSION-004`, `L2-LINK-005`, `L2-SEG-006`, `L3-EGRESS-007`, `L3-IPV6-008`, and `L3-DNS-009`. This is traceability, not a replacement control matrix. A control with zero mapped device tests cannot be inferred as passed.
 
