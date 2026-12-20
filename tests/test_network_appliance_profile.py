@@ -173,6 +173,12 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         receipt = self.make_physical_pass_receipt()
         self.assertEqual(validate_receipt_data(receipt, self.receipt_schema, self.profile), [])
 
+    def test_synthetic_example_record_cannot_be_a_physical_pass(self) -> None:
+        receipt = self.make_physical_pass_receipt()
+        receipt["record_status"] = "synthetic_example"
+        errors = validate_receipt_data(receipt, self.receipt_schema, self.profile)
+        self.assertTrue(any("synthetic_example receipt cannot" in item for item in errors))
+
     def test_synthetic_environment_cannot_pass_a_physical_test(self) -> None:
         receipt = self.make_receipt()
         for result in receipt["results"]:
