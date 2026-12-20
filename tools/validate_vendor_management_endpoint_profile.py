@@ -126,6 +126,22 @@ def profile_errors(profile: dict[str, Any], schema: dict[str, Any]) -> list[str]
             f"[{part}]" if isinstance(part, int) else f".{part}"
             for part in error.absolute_path
         )
+        # JSON Schema's additionalProperties error path points at the containing
+        # object, not at the unexpected key. Expose safe ASCII identifier keys
+        # for actionable diagnostics, but never echo arbitrary values.
+        if error.validator == "additionalProperties" and error.validator_value is False:
+            if isinstance(error.instance, dict):
+                declared = error.schema.get("properties", {})
+                unexpected = sorted(set(error.instance) - set(declared))
+                safe_names = [
+                    key for key in unexpected
+                    if isinstance(key, str)
+                    and key.isascii()
+                    and key.isidentifier()
+                    and len(key) <= 64
+                ]
+                if safe_names:
+                    where += ".unexpected[" + ",".join(safe_names) + "]"
         errors.append(f"{where}: {_safe_schema_error_code(error)}")
     if errors:
         return errors
