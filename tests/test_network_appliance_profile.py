@@ -309,7 +309,7 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         profile = copy.deepcopy(self.profile)
         current = next(x for x in profile["software_baselines"] if x["baseline_id"] == "openwrt-main-development-snapshot-2026-12-20")
         current["documented_product_limitations"] = ["Board target present."]
-        self.assertTrue(any("DO NOT SUBMIT" in item and "claim ceiling" in item for item in self.validate(profile)))
+        self.assertTrue(any("must disclose MxL pending/backport claim ceiling" in item for item in self.validate(profile)))
 
     def test_software_baselines_require_exact_upstream_and_vendor_refs(self) -> None:
         profile = copy.deepcopy(self.profile)
@@ -423,8 +423,8 @@ class NetworkApplianceProfileTests(unittest.TestCase):
 
     def test_uncovered_xap_control_cannot_claim_test_coverage(self) -> None:
         profile = copy.deepcopy(self.profile)
-        control = next(x for x in profile["assurance_mapping"]["controls"] if x["control_id"] == "L3-DNS-009")
-        control["test_ids"] = ["routing-ipv4-ipv6-policy"]
+        control = next(x for x in profile["assurance_mapping"]["controls"] if x["control_id"] == "L2-ADMISSION-004")
+        control["test_ids"] = ["switch-vlan-isolation"]
         self.assertTrue(any("is marked not_covered but maps tests" in item for item in self.validate(profile)))
 
     def test_unknown_appliance_test_cannot_be_mapped_to_xap(self) -> None:
