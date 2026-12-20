@@ -173,12 +173,110 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
+          "component_id",
           "component",
+          "component_class",
+          "criticality",
+          "manufacturer",
+          "part_number",
+          "hardware_revision",
+          "firmware_name",
+          "firmware_version",
+          "firmware_digest",
+          "source_url",
+          "provenance_status",
+          "signature_status",
+          "update_mechanism",
+          "anti_rollback_status",
+          "recovery_status",
+          "measurement_status",
           "coverage",
           "required_evidence"
         ],
         "properties": {
+          "component_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
           "component": {
+            "type": "string",
+            "minLength": 3
+          },
+          "component_class": {
+            "type": "string",
+            "minLength": 3
+          },
+          "criticality": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "optional"
+            ]
+          },
+          "manufacturer": {
+            "type": "string",
+            "minLength": 2
+          },
+          "part_number": {
+            "type": "string",
+            "minLength": 2
+          },
+          "hardware_revision": {
+            "type": "string",
+            "minLength": 2
+          },
+          "firmware_name": {
+            "type": "string",
+            "minLength": 2
+          },
+          "firmware_version": {
+            "type": "string",
+            "minLength": 2
+          },
+          "firmware_digest": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "source_url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "provenance_status": {
+            "type": "string",
+            "enum": [
+              "immutable_silicon",
+              "source_build_recipe_observed",
+              "source_release_observed",
+              "vendor_documented",
+              "vendor_distribution_metadata_present",
+              "unknown",
+              "not_applicable"
+            ]
+          },
+          "signature_status": {
+            "type": "string",
+            "minLength": 3
+          },
+          "update_mechanism": {
+            "type": "string",
+            "minLength": 3
+          },
+          "anti_rollback_status": {
+            "type": "string",
+            "minLength": 3
+          },
+          "recovery_status": {
+            "type": "string",
+            "minLength": 3
+          },
+          "measurement_status": {
             "type": "string",
             "minLength": 3
           },
