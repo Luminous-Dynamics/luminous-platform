@@ -22,7 +22,8 @@
     "references",
     "limitations",
     "non_claims",
-    "line_rate_reference"
+    "line_rate_reference",
+    "statistical_policy"
   ],
   "properties": {
     "schema_version": {
@@ -592,6 +593,263 @@
           "notes": {
             "type": "string",
             "minLength": 20
+          }
+        }
+      }
+    },
+    "statistical_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "confidence_level",
+        "zero_event_bound",
+        "positive_control_policy",
+        "performance_repeatability",
+        "packet_loss_policy",
+        "vlan_negative_policy"
+      ],
+      "properties": {
+        "confidence_level": {
+          "type": "number",
+          "minimum": 0.9,
+          "maximum": 0.9999
+        },
+        "zero_event_bound": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "formula",
+            "alpha",
+            "campaigns",
+            "caveat"
+          ],
+          "properties": {
+            "method": {
+              "const": "one_sided_exact_binomial_clopper_pearson"
+            },
+            "formula": {
+              "type": "string",
+              "minLength": 20
+            },
+            "alpha": {
+              "type": "number",
+              "minimum": 0.0001,
+              "maximum": 0.1
+            },
+            "campaigns": {
+              "type": "array",
+              "minItems": 3,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "trials",
+                  "maximum_false_accepts",
+                  "one_sided_upper_bound_fraction",
+                  "interpretation"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 3
+                  },
+                  "trials": {
+                    "type": "integer",
+                    "minimum": 3000
+                  },
+                  "maximum_false_accepts": {
+                    "const": 0
+                  },
+                  "one_sided_upper_bound_fraction": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "interpretation": {
+                    "type": "string",
+                    "minLength": 20
+                  }
+                }
+              }
+            },
+            "caveat": {
+              "type": "string",
+              "minLength": 40
+            }
+          }
+        },
+        "positive_control_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "minimum_trials",
+            "maximum_false_rejections_by_rule",
+            "zero_rejection_upper_bound_at_300",
+            "required_reporting",
+            "caveat"
+          ],
+          "properties": {
+            "minimum_trials": {
+              "type": "integer",
+              "minimum": 300
+            },
+            "maximum_false_rejections_by_rule": {
+              "type": "string",
+              "minLength": 30
+            },
+            "zero_rejection_upper_bound_at_300": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.02
+            },
+            "required_reporting": {
+              "type": "array",
+              "minItems": 4,
+              "items": {
+                "type": "string"
+              }
+            },
+            "caveat": {
+              "type": "string",
+              "minLength": 20
+            }
+          }
+        },
+        "performance_repeatability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "minimum_independent_repetitions",
+            "warmup_seconds",
+            "minimum_steady_state_measurement_seconds",
+            "minimum_latency_observations_for_p99_9",
+            "percentiles",
+            "report_each_run",
+            "retain_raw_latency_samples",
+            "report_confidence_intervals",
+            "do_not_average_percentile_values",
+            "randomized_case_order",
+            "invalid_run_conditions"
+          ],
+          "properties": {
+            "minimum_independent_repetitions": {
+              "type": "integer",
+              "minimum": 3
+            },
+            "warmup_seconds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minimum_steady_state_measurement_seconds": {
+              "type": "integer",
+              "minimum": 30
+            },
+            "minimum_latency_observations_for_p99_9": {
+              "type": "integer",
+              "minimum": 100000
+            },
+            "percentiles": {
+              "type": "array",
+              "minItems": 4,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "p50",
+                  "p95",
+                  "p99",
+                  "p99.9"
+                ]
+              }
+            },
+            "report_each_run": {
+              "const": true
+            },
+            "retain_raw_latency_samples": {
+              "const": true
+            },
+            "report_confidence_intervals": {
+              "const": true
+            },
+            "do_not_average_percentile_values": {
+              "const": true
+            },
+            "randomized_case_order": {
+              "const": true
+            },
+            "invalid_run_conditions": {
+              "type": "array",
+              "minItems": 4,
+              "items": {
+                "type": "string",
+                "minLength": 5
+              }
+            }
+          }
+        },
+        "packet_loss_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "required_fields",
+            "zero_event_bound_method",
+            "report_zero_loss_as_observed_zero_not_absolute_zero",
+            "caveat"
+          ],
+          "properties": {
+            "required_fields": {
+              "type": "array",
+              "minItems": 6,
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            },
+            "zero_event_bound_method": {
+              "const": "one_sided_exact_binomial_clopper_pearson"
+            },
+            "report_zero_loss_as_observed_zero_not_absolute_zero": {
+              "const": true
+            },
+            "caveat": {
+              "type": "string",
+              "minLength": 30
+            }
+          }
+        },
+        "vlan_negative_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "require_attempt_count_per_case",
+            "require_wire_observer",
+            "unauthorized_delivery_target",
+            "report_per_vlan_port_pair",
+            "include_isolation_positive_controls",
+            "caveat"
+          ],
+          "properties": {
+            "require_attempt_count_per_case": {
+              "const": true
+            },
+            "require_wire_observer": {
+              "const": true
+            },
+            "unauthorized_delivery_target": {
+              "const": 0
+            },
+            "report_per_vlan_port_pair": {
+              "const": true
+            },
+            "include_isolation_positive_controls": {
+              "const": true
+            },
+            "caveat": {
+              "type": "string",
+              "minLength": 30
+            }
           }
         }
       }
