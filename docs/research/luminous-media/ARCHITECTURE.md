@@ -274,3 +274,13 @@ The prototype currently contains:
 The current UI is a development prototype, not a provider-connected product. The Rust unit suite is authored but has not been compiled or run in this environment because a Rust toolchain is not installed here. No runner result is inferred. Exact branch files should be compiled using the pinned toolchain before the prototype is described as build-verified.
 
 Current standards and provider evidence is maintained in CURRENT_STANDARDS_AND_PROVIDER_LANDSCAPE_2026-12.md. That note distinguishes the September 2026 HbbTV 2.0.5 ETSI publication, DVB-I A177r8 as a June 2026 draft alongside the older published ETSI version, ATSC A/300:2026, and HDMI 2.2/LIP.
+
+## 16. Related implementation and measurement documents
+
+- Metadata source strategy: docs/research/luminous-media/METADATA_SOURCE_STRATEGY.md
+- Display technology trade study: docs/research/luminous-media/DISPLAY_TECHNOLOGY_TRADE_STUDY_2026.md
+- Current standards/provider landscape: docs/research/luminous-media/CURRENT_STANDARDS_AND_PROVIDER_LANDSCAPE_2026-12.md
+- Shared display measurement receipt: contracts/media/display-measurement-receipt-v1.schema.json
+- BM25 and external identifier resolution are implemented as separate dependency-free Rust core modules under apps/luminous-media/crates/media-core/src/.
+
+The prototype now includes 28 authored Rust unit tests across the basic lexical core, evidence-aware identifier resolution and BM25 ranking. These tests have not been compiled or run in this environment because Cargo/Rust are unavailable here. This count is source inspection, not a pass result.
