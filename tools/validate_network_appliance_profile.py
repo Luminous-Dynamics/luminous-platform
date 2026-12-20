@@ -74,6 +74,19 @@ REQUIRED_SUITE_IDS = frozenset({
     "routing-security",
     "performance-energy",
 })
+REQUIRED_COMPONENT_IDS = frozenset({
+    "soc-bootrom",
+    "bl2-preloader",
+    "bl31-uboot-fip",
+    "kernel-dtb-rootfs",
+    "mxl862xx-switch-fw",
+    "mxl-dsa-driver-tagger",
+    "ethernet-phy-firmware",
+    "sfp-transceiver-port-mux",
+    "wifi-wed-firmware",
+    "boot-storage-emmc-spinand",
+    "watchdog-power-debug",
+})
 REQUIRED_RECEIPT_DEFS = {
     "subject": {
         "portfolio_item_id",
@@ -292,6 +305,63 @@ def validate_profile_data(
     )
     if fpc and "not a standard RJ45 port" not in fpc.get("notes", ""):
         _error(errors, "1G FPC interface must not be represented as a standard RJ45 port")
+
+    inventory_raw = profile.get("trust_inventory", [])
+    inventory = inventory_raw if isinstance(inventory_raw, list) else []
+    component_ids = [
+        item.get("component_id")
+        for item in inventory
+        if isinstance(item, dict) and isinstance(item.get("component_id"), str)
+    ]
+    if len(component_ids) != len(set(component_ids)):
+        _error(errors, "component IDs must be unique")
+    if set(component_ids) != REQUIRED_COMPONENT_IDS:
+        missing_components = sorted(REQUIRED_COMPONENT_IDS - set(component_ids))
+        extra_components = sorted(set(component_ids) - REQUIRED_COMPONENT_IDS)
+        _error(
+            errors,
+            f"component inventory differs from the preregistered 11-component contract "
+            f"(missing={missing_components}, extra={extra_components})",
+        )
+    for item in inventory:
+        if not isinstance(item, dict):
+            continue
+        component_id = item.get("component_id", "<unknown>")
+        coverage = item.get("coverage")
+        provenance = item.get("provenance_status")
+        digest = item.get("firmware_digest")
+        signature = str(item.get("signature_status", "")).lower()
+        measurement = str(item.get("measurement_status", "")).lower()
+        if coverage == "measured":
+            if measurement != "measured" or not isinstance(digest, str):
+                _error(errors, f"{component_id} cannot claim measured without a digest and measured-state evidence")
+        if coverage == "authenticated_not_measured":
+            if not any(term in signature for term in ("verified_off_device", "verified_on_device", "trusted_metadata_and_payload_verified")):
+                _error(errors, f"{component_id} cannot claim authenticated_not_measured without signature verification evidence")
+        if "verified on device" in signature or "verified_on_device" in signature:
+            if not isinstance(digest, str):
+                _error(errors, f"{component_id} cannot claim on-device firmware verification without a digest")
+        if coverage == "source_observed" and provenance not in {
+            "source_build_recipe_observed",
+            "source_release_observed",
+        }:
+            _error(errors, f"{component_id} source_observed coverage requires source provenance")
+        if coverage == "vendor_documented" and provenance not in {
+            "vendor_documented",
+            "vendor_distribution_metadata_present",
+        }:
+            _error(errors, f"{component_id} vendor_documented coverage requires a vendor source")
+    switch_component = next(
+        (item for item in inventory if isinstance(item, dict) and item.get("component_id") == "mxl862xx-switch-fw"),
+        None,
+    )
+    if switch_component:
+        if switch_component.get("coverage") != "vendor_documented":
+            _error(errors, "MxL862xx must not be promoted beyond vendor_documented without physical evidence")
+        if switch_component.get("firmware_digest") is not None:
+            _error(errors, "MxL862xx digest must remain null until exact installed payload is verified")
+        if "not verified" not in str(switch_component.get("signature_status", "")).lower():
+            _error(errors, "MxL862xx row must disclose that exact payload/device binding is not verified")
 
     expected_rates = {
         (speed, frame)
