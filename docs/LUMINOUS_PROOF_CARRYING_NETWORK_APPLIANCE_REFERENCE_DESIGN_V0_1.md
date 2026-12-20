@@ -219,6 +219,22 @@ Initial acceptance targets are in the linked network profile and must remain tar
 
 No single weighted score should hide a VLAN leak, false acceptance, bad recovery path, excessive p99 or unsupportable component. Publish the Pareto frontier and all failed/indeterminate tests.
 
+## 10. Cross-layer and deployment assurance integration
+
+This reference design composes, rather than replaces, two canonical Platform workstreams:
+
+- [SECURITY-OSI-001 #497](https://github.com/Luminous-Dynamics/luminous-platform/issues/497) and [XAP architecture deliverable #498](https://github.com/Luminous-Dynamics/luminous-platform/issues/498) define the cross-layer assurance plane over the seven OSI layers and ITU-T X.805. **Do not invent an eighth OSI layer.** XAP owns the cross-layer security dimensions, management/control/end-user plane separation, common-cause dependencies, authority and evidence relationships.
+- [NET-OSI-001 #499](https://github.com/Luminous-Dynamics/luminous-platform/issues/499) defines exact-scope L2/L3 deployment assurance: all interfaces/routes/tunnels/namespaces, IPv4/IPv6, resolver paths, enforcement points, management plane, completeness and unknowns.
+- This appliance profile owns the exact physical product/SKU, hardware revision, firmware and component identity, port map, switch/PHY dataplane, physical VLAN/route behavior, power/thermal, update and recovery evidence.
+
+Recommended composition is:
+
+`Exact device/component evidence` → `Deployment-scope L2/L3 inventory and policy (#499)` → `Cross-layer assurance graph (#497/#498)`.
+
+The arrows indicate evidence dependencies, not automatic promotion. A fully inventoried router does not prove the deployment has no hidden route, namespace or DNS bypass. A complete deployment inventory does not prove that the physical switch actually enforces its declared VLAN membership. XAP must preserve both limitations.
+
+This reference design does not create another network stack, firewall, policy engine, device inventory, fleet manager, authorization system or evidence ledger. It composes the existing owners and keeps the hardware qualification receipt separate from deployment and cross-layer assurance claims.
+
 ## 10. Security and interoperability standards to align with
 
 - **TCG TPM 2.0 and DICE:** device identity, measured state and hardware-backed evidence where supported.
