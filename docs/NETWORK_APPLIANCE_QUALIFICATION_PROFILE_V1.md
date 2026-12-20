@@ -201,6 +201,32 @@ Luminous should not claim to beat an enterprise ASIC firewall on raw inspected t
 
 The novel competitive metric is not a single score: publish a Pareto frontier with axes for throughput, p99/p99.9 latency, loss, watts/joules per delivered GB, recovery time, policy conformance, evidence completeness, component coverage and repairability. A throughput gain cannot compensate for a VLAN leak, false update acceptance or unrecoverable device.
 
+### Statistical confidence and repeatability
+
+The proposed false-accept/false-reject gates are empirical campaign targets, not security guarantees. For zero observed events in (n) independent Bernoulli trials, the exact one-sided 95% upper confidence bound is:
+
+[
+p_{upper}=1-0.05^{1/n}
+]
+
+| Campaign | Trials | Allowed false accepts | One-sided 95% upper bound if zero observed |
+|---|---:|---:|---:|
+| Initial hard-negative campaign | 3,000 | 0 | 0.0998% |
+| Higher-assurance campaign | 30,000 | 0 | 0.00999% |
+| High-assurance research campaign | 300,000 | 0 | 0.000999% |
+
+The 3,000-fixture target therefore supports only a corpus-specific upper bound near (10^{-3}) under independence assumptions. It does not mean the deployed system has a 0.1% real-world false-accept rate. Correlated, duplicated or adaptively selected fixtures reduce the effective evidence. Publish distinct threat classes, per-class counts, fixture generator/version, corpus digest, held-out scenario families and mutation/differential coverage.
+
+For positive controls, require at least 300 intended-legitimate cases and compute the exact one-sided upper bound for false rejections. To substantiate a bound of at most 1% with exactly 300 trials, zero false rejections are needed; if a rejection occurs, increase the sample and recompute the bound instead of rounding the point estimate.
+
+For performance:
+- Run at least five independent repetitions per frozen configuration, randomize case order, and include at least 30 seconds warm-up plus 60 seconds steady-state measurement.
+- Preserve each run, raw latency samples, per-port/per-direction counters, instrument uncertainty and a confidence interval.
+- For p99.9 latency, collect at least one million observations per declared aggregation scope to obtain roughly 1,000 tail observations. Publish p50/p95/p99/p99.9 for each run; do not average percentiles across runs.
+- Invalidate a run when the generator/testbed saturates, configuration or firmware drifts, clock/capture integrity fails, instruments are unstable, or raw evidence is missing.
+
+For packet loss and VLAN isolation, report offered-frame denominators per frame size, port, direction, VLAN and case. “Zero observed unauthorized frames” must include the number of negative-control frames, independent wire observation point, capture integrity and positive controls. Finite zero-event samples are not proof of absolute zero risk.
+
 ### Industry comparators
 
 - **OpenWrt One 1:** open-source branch-edge/recovery reference with an MT7981B dual-core A53 at 1.3 GHz, 1 GB DDR4, one 2.5GbE plus one 1GbE port, Wi-Fi 6, NAND plus a normally write-protected NOR recovery bootloader. It is valuable for recovery/repair and lower-speed edge comparisons, not a 10G peer.
