@@ -481,6 +481,9 @@ def validate_profile_data(
         _error(errors, "security advisory snapshot must bind to the vendor software baseline")
     if security.get("openwrt_release_tag") != "v25.12.6":
         _error(errors, "security advisory snapshot must preserve the exact vendor OpenWrt release base")
+    packages_raw = security.get("package_source_assessments", [])
+    packages = packages_raw if isinstance(packages_raw, list) else []
+    package_map = {item.get("package"): item for item in packages if isinstance(item, dict)}
     advisories = security.get("advisories", [])
     advisories = advisories if isinstance(advisories, list) else []
     advisory_ids = [item.get("id") for item in advisories if isinstance(item, dict)]
@@ -513,9 +516,6 @@ def validate_profile_data(
         _error(errors, "vendor source package revisions must remain marked in the affected range")
     if any(item.get("image_status") not in {"not_verified_without_installed_image_manifest","package_selected_by_public_8x_configuration_image_manifest_unverified"} for item in advisories if isinstance(item, dict)):
         _error(errors, "advisory records must not claim flashed-image verification without an image manifest")
-    packages_raw = security.get("package_source_assessments", [])
-    packages = packages_raw if isinstance(packages_raw, list) else []
-    package_map = {item.get("package"): item for item in packages if isinstance(item, dict)}
     if set(package_map) != {"procd", "ustream-ssl", "libiwinfo"}:
         _error(errors, "security advisory snapshot must contain procd, ustream-ssl and libiwinfo assessments")
     expected_package_state = {
