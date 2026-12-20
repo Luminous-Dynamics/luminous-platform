@@ -92,10 +92,10 @@ class QualificationRunnerContractTests(unittest.TestCase):
             test_dir = root / "tests"
             test_dir.mkdir()
             (test_dir / "test_vendor_endpoint_qualification_runner.py").write_text(
-                "import unittest\\n"
-                "class WorkerDiscoveryTests(unittest.TestCase):\\n"
-                "    def test_discovery_runs(self):\\n"
-                "        self.assertTrue(True)\\n",
+                "import unittest\n"
+                "class WorkerDiscoveryTests(unittest.TestCase):\n"
+                "    def test_discovery_runs(self):\n"
+                "        self.assertTrue(True)\n",
                 encoding="utf-8",
             )
             with tempfile.TemporaryDirectory(
