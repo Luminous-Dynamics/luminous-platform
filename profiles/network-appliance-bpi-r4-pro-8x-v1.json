@@ -218,19 +218,24 @@
         {
           "test_id": "switch-tagged-vlan-host-arp",
           "execution": "physical_required",
-          "objective": "Verify same-VLAN host-to-host ARP/data across DSA ports, including a VLAN without router L3 interface.",
-          "acceptance": "All authorized hosts resolve ARP and exchange frames; wire tag is preserved.",
+          "objective": "Reproduce and close the #25979 failure signature: hosts on separate MxL862xx DSA ports must exchange same-VLAN ARP/data even when the router has no L3 interface for that VLAN. Distinguish the earlier 2026-10-26 physical Pro 8X test of a proposed patch variant from the final PR #26882 revision.",
+          "acceptance": "Exact final image/driver/switch-firmware tuple passes same-VLAN host-to-host ARP and bidirectional frame delivery with independently observed wire tags. A historical pass for an earlier patch variant is recorded as prior evidence only and cannot satisfy this test.",
           "negative_controls": [
-            "Router SVI is reachable but host-to-host ARP fails (OpenWrt #25979 symptom)."
+            "Router SVI is reachable but host-to-host ARP fails (OpenWrt #25979 symptom).",
+            "Router SVI ping succeeds while inter-port ARP fails (original #25979 symptom).",
+            "Do not treat the earlier proposed patch variant's 2026-10-26 8X test as a pass for the final merged PR #26882 revision."
           ]
         },
         {
           "test_id": "switch-vlan-tag-preservation",
           "execution": "physical_required",
-          "objective": "Preserve 802.1Q tags and declared PVID behavior through every switch egress path.",
-          "acceptance": "Ingress/egress VID and tag state match the test matrix.",
+          "objective": "Verify exact tag preservation for tagged/tagged, tagged/untagged and untagged/PVID port permutations; test 802.1Q single tags, 802.1ad single tags and 802.1Q-outer/802.1ad-inner QinQ only where exact stack supports them. Include declared runtime protocol changes.",
+          "acceptance": "Wire-observed ingress/egress tag stack, VID, PVID and port membership match the frozen case matrix; unsupported combinations are reported not_supported/not_exercised, not silently passed.",
           "negative_controls": [
-            "Customer VID stripped, rewritten, or emitted untagged unexpectedly."
+            "Customer VID stripped, rewritten, or emitted untagged unexpectedly.",
+            "802.1Q outer + 802.1ad inner QinQ egress loses an outer or inner tag.",
+            "Tagged ingress to an untagged egress or untagged ingress to tagged egress does not follow the declared PVID/native-VLAN semantics.",
+            "Host-only capture is used as sole tag evidence despite NIC VLAN offload."
           ]
         },
         {
@@ -245,10 +250,13 @@
         {
           "test_id": "switch-dsa-firmware-regression",
           "execution": "physical_required",
-          "objective": "Qualify exact DSA driver and MxL firmware pair after reboot, link flap, update and rollback.",
-          "acceptance": "No DSA errors, wrong tag, unexpected forwarding or persistent configuration drift.",
+          "objective": "Qualify exact DSA driver/tagger and MxL firmware pair across cold/warm boot, link flap, combo media change, LAG, runtime VLAN protocol change, firmware update/rollback and mixed tag matrix.",
+          "acceptance": "Exact kernel/driver/firmware tuple has no unexpected forwarding/tag rewrite, DSA errors, policy leak or config drift; unsupported capabilities and untested combinations remain explicit.",
           "negative_controls": [
-            "Firmware/driver mismatch, warm reboot, cold boot, SFP hotplug, downgrade and interrupted update."
+            "Firmware/driver mismatch, warm reboot, cold boot, SFP hotplug, downgrade and interrupted update.",
+            "LAG member transition changes VLAN or isolation behavior.",
+            "Runtime tag protocol change leaves stale management-tag or customer-tag rules.",
+            "Merged management-tag fix is incorrectly assumed to implement the separate QinQ/mixed-tag behavior."
           ]
         }
       ]
