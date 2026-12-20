@@ -224,7 +224,7 @@ class VendorOperationReceiptTests(unittest.TestCase):
 
     def test_authorization_must_bind_prestate_freshness_limit(self) -> None:
         receipt = self._authorization_verified_receipt()
-        receipt["authorization"]["authorized_prestate_max_age_seconds"] = 300
+        receipt["authorization"]["authorized_prestate_max_age_seconds"] = 60
         errors = self.errors(receipt)
         self.assertTrue(any("authorized_prestate_max_age_seconds" in error for error in errors))
 
