@@ -45,6 +45,8 @@ REQUIRED_TEST_IDS = frozenset({
     "switch-combo-media-provisioning",
     "routing-ipv6-multiwan-failover",
     "routing-dns-policy-and-encrypted-dns",
+    "management-first-boot-credential",
+    "routing-overlay-segment-boundary",
 })
 REQUIRED_PHYSICAL_TEST_IDS = frozenset({
     "identity-board-revision",
@@ -70,6 +72,8 @@ REQUIRED_PHYSICAL_TEST_IDS = frozenset({
     "switch-combo-media-provisioning",
     "routing-ipv6-multiwan-failover",
     "routing-dns-policy-and-encrypted-dns",
+    "management-first-boot-credential",
+    "routing-overlay-segment-boundary",
 })
 REQUIRED_SOFTWARE_ONLY_TEST_IDS = frozenset({
     "software-baseline-provenance",
@@ -96,6 +100,8 @@ REQUIRED_TARGET_METRICS = frozenset({
     "dns-policy-enforcement-coverage",
     "software-source-manifest-completeness",
     "independent-build-artifact-reproducibility",
+    "first-boot-shared-credential-exposure",
+    "overlay-segment-unauthorized-flows",
 })
 REQUIRED_ORACLE_IDS = frozenset({
     "static-config-model",
@@ -436,6 +442,32 @@ def validate_profile_data(
     for test_id in ("switch-combo-media-provisioning","routing-ipv6-multiwan-failover","routing-dns-policy-and-encrypted-dns"):
         if test_exec.get(test_id) != "physical_required":
             _error(errors, f"{test_id} must remain physical_required for the exact appliance product profile")
+
+    test_map = {
+        test.get("test_id"): test
+        for suite in profile.get("suites", []) if isinstance(suite, dict)
+        for test in suite.get("tests", []) if isinstance(test, dict) and isinstance(test.get("test_id"), str)
+    }
+    credential_test = test_map.get("management-first-boot-credential", {})
+    if not isinstance(credential_test, dict) or credential_test.get("execution") != "physical_required":
+        _error(errors, "first-boot credential acceptance must remain physical_required")
+    elif not any("shared/default" in str(credential_test.get("acceptance", "")).lower() or "shared/default" in str(credential_test.get("objective", "")).lower() for _ in [0]):
+        _error(errors, "first-boot credential test must explicitly prohibit shared/default credentials")
+    overlay_test = test_map.get("routing-overlay-segment-boundary", {})
+    if not isinstance(overlay_test, dict) or overlay_test.get("execution") != "physical_required":
+        _error(errors, "overlay segment boundary acceptance must remain physical_required")
+    elif not all(term in str(overlay_test.get("acceptance", "")).lower() for term in ("guest", "iot", "management", "bidirectional")):
+        _error(errors, "overlay segment test must exercise Guest, IoT, management and bidirectional policy")
+
+    for metric_id, required_phrase in (
+        ("first-boot-shared-credential-exposure", "zero shared/default"),
+        ("overlay-segment-unauthorized-flows", "zero unauthorized"),
+    ):
+        target = target_lookup.get(metric_id)
+        if not isinstance(target, dict) or target.get("target") != 0:
+            _error(errors, f"{metric_id} must retain a zero-event target")
+        elif required_phrase not in str(target.get("conditions", "")).lower():
+            _error(errors, f"{metric_id} must preserve its explicit security condition")
 
     oracle_items = profile.get("assurance_oracles", [])
     oracle_items = oracle_items if isinstance(oracle_items, list) else []
