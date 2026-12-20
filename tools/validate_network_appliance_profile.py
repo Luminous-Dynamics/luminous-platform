@@ -525,8 +525,10 @@ def validate_receipt_data(
 
     if physical_passes and isinstance(execution_mode, str) and execution_mode in synthetic_modes:
         _error(errors, "synthetic/static/unit-test environment cannot pass a physical-only test")
-    if physical_passes and execution_mode not in physical_modes:
+    if physical_passes and (not isinstance(execution_mode, str) or execution_mode not in physical_modes):
         _error(errors, "physical-only test pass requires physical_bench, field_observation or independent_lab")
+    if physical_passes and receipt.get("record_status") == "synthetic_example":
+        _error(errors, "synthetic_example receipt cannot report a physical test pass")
     if physical_passes:
         if environment.get("network_isolated") is not True:
             _error(errors, "physical test pass requires an isolated qualification network")
@@ -539,7 +541,8 @@ def validate_receipt_data(
             _error(errors, "physical test pass requires a source manifest digest")
         if campaign.get("suite_source_revision") is None or campaign.get("runner_source_revision") is None:
             _error(errors, "physical test pass requires exact suite and runner source revisions")
-        if receipt.get("evidence_class") not in {
+        evidence_class = receipt.get("evidence_class")
+        if not isinstance(evidence_class, str) or evidence_class not in {
             "bench_measured", "field_observed", "independently_reviewed_qualified"
         }:
             _error(errors, "physical test pass requires a physical evidence class")
