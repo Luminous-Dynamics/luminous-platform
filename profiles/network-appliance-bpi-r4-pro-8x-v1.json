@@ -744,6 +744,24 @@
       "target": 0,
       "unit": "observed_unauthorized_flows",
       "conditions": "Zero unauthorized initiations across LAN, Guest, IoT, management and remote overlay peers for the preregistered bidirectional policy matrix; unsupported overlay capability is not a pass."
+    },
+    {
+      "metric": "security-advisory-package-coverage",
+      "target": 1,
+      "unit": "fraction_of_built_image_packages_with_version_bound_advisory_assessment",
+      "conditions": "Every package in the exact built image has package name/version/release, source lock and advisory assessment; no source-only version is substituted for installed-image evidence."
+    },
+    {
+      "metric": "high-severity-security-remediation-hours",
+      "target": 72,
+      "unit": "hours_from_confirmed_applicability_to_fixed_release_or_effective_mitigation",
+      "conditions": "72-hour proposed target for High advisories; critical target 24 hours and Moderate target 14 days. Clock starts after applicability is confirmed for a supported product profile; an exception requires owner, digest, compensating controls and expiry."
+    },
+    {
+      "metric": "unresolved-high-critical-advisories-at-production-release",
+      "target": 0,
+      "unit": "unresolved_high_or_critical_advisories_in_exact_built_image",
+      "conditions": "Production release blocked when an included package is in an affected version range without an effective mitigation or expiring signed exception. Development snapshots and source-only reviews cannot pass this gate."
     }
   ],
   "comparators": [
@@ -1720,5 +1738,133 @@
       "admissible_for_software_comparison": true,
       "admissible_for_physical_qualification": false
     }
-  ]
+  ],
+  "security_advisory_snapshot": {
+    "schema_version": "luminous.network-software-security-advisory-snapshot.v0.1",
+    "snapshot_date": "2026-12-20",
+    "vendor_source_baseline_id": "bpirouteros-v1.6.1",
+    "vendor_source_revision": "f6efe3b5a4f5df68327fc59a16639f527d349518",
+    "openwrt_release_tag": "v25.12.6",
+    "openwrt_release_commit": "64900e756efa667774214f9c6b17c113222e01f7",
+    "security_policy": {
+      "announcement_date": "2026-12-08",
+      "policy": "A stable OpenWrt release receives security maintenance until the next major release is published; maintenance is focused on current main and one stable series.",
+      "current_supported_stable": "25.12",
+      "next_major_expected": "2027-02",
+      "advisory_tracking": "OpenWrt no longer maintains its wiki advisory list; fixes may be documented in release notes and GitHub Security Advisories. Not all security fixes receive CVEs, so advisory and package-source review must not be CVE-only.",
+      "implication": "Do not treat a pinned release as maintained forever. The product release process must track upstream support status, non-CVE fixes and exact package versions."
+    },
+    "package_source_assessments": [
+      {
+        "package": "procd",
+        "role": "base_init_hotplug",
+        "vendor_source_version": "2026.03.13~58eb263d-r1",
+        "vendor_source_commit": "58eb263d5abe03f8c1280bdfa65a3b052614215d",
+        "vendor_pkgrelease": 1,
+        "vendor_public_source_has_specific_backport": false,
+        "vendor_image_selection": "base system package; exact built image package manifest not captured",
+        "advisories": [
+          "GHSA-mj72-jhc6-x82j",
+          "GHSA-prm4-4v9v-r56r"
+        ],
+        "source_assessment": "affected_source_package_revision",
+        "image_assessment": "not_verified_without_installed_image_manifest",
+        "fixed_stable_branch_version": "2026.03.13~58eb263d-r2",
+        "fixed_stable_branch_commit": "5299b4cf6ea646515f92b23bd01167ff835d4f29",
+        "fixed_current_main_version": "2026.12.14~e9c33ebe",
+        "fixed_current_main_commit": "2190f98aec7663d1484b0de0bfc6f731bd888bfa",
+        "source_note": "The stable fix adds four hotplug patches (three security fixes plus DEVNAME path validation) and increments PKG_RELEASE from 1 to 2.",
+        "operational_conditions": "The forged-uevent advisory requires a non-root process with CAP_NET_ADMIN. The environment-variable hotplug advisory affects unprivileged hotplug callers and can lead to root command execution. Do not infer internet unauthenticated reachability from the advisory alone."
+      },
+      {
+        "package": "ustream-ssl",
+        "role": "TLS_stream_library",
+        "vendor_source_version": "2026.03.01~99f1c0db-r1",
+        "vendor_source_commit": "99f1c0db5a729f615bc5114b3b52fd8ac8083f34",
+        "vendor_pkgrelease": 1,
+        "vendor_public_source_has_specific_backport": false,
+        "vendor_image_selection": "Exact libustream variant in the built 8X image is not established from the public profile/config; inspect image package manifest.",
+        "advisories": [
+          "GHSA-w2jm-pvcf-5gwp"
+        ],
+        "source_assessment": "affected_source_package_revision",
+        "image_assessment": "not_verified_without_installed_image_manifest",
+        "fixed_stable_branch_version": "2026.03.01~99f1c0db-r2",
+        "fixed_stable_branch_commit": "7f9fa5fa0fb6f50fd2553288aec826434db6421e",
+        "fixed_current_main_version": "2026.12.16~56be6cb4",
+        "fixed_current_main_commit": null,
+        "source_note": "The stable backport preserves the existing source revision but increments PKG_RELEASE to 2 with the TLS peer-rejection pending-data fix.",
+        "operational_conditions": "Under an on-path attacker with a certificate valid for a different hostname from a trusted CA, the affected client can send HTTP request data before rejecting the hostname mismatch. Exact client exposure depends on the selected libustream variant and use path."
+      },
+      {
+        "package": "libiwinfo",
+        "role": "wireless_scan_information",
+        "vendor_source_version": "2026.05.26~66bdd1a0-r1",
+        "vendor_source_commit": "66bdd1a071895d91babc9b9228bb84626bbce226",
+        "vendor_pkgrelease": 1,
+        "vendor_public_source_has_specific_backport": false,
+        "vendor_image_selection": "CONFIG_PACKAGE_iwinfo=y in the BPI-R4 Pro 8X build configuration.",
+        "advisories": [
+          "GHSA-43f3-wqwg-9588"
+        ],
+        "source_assessment": "affected_source_package_revision",
+        "image_assessment": "package_selected_by_public_8x_configuration_image_manifest_unverified",
+        "fixed_stable_branch_version": "2026.12.16~fddb8642",
+        "fixed_stable_branch_commit": "b0bd55820215ecef8677cee9447219ea806ec4fc",
+        "fixed_current_main_version": "2026.12.16~fddb8642",
+        "fixed_current_main_commit": "15eec4dfb4605d4a9fc69a02ffc9f508c5b45843",
+        "source_note": "The stable/main update includes nl80211 scan-result bounds checking and additional HE/EHT information-element length checks.",
+        "operational_conditions": "A local radio-adjacent attacker can supply a beacon corpus with at least 324 BSS entries; an administrator scan can trigger a stack buffer overflow in rpcd through the wireless scan result path."
+      }
+    ],
+    "release_admission": {
+      "rule": "A production firmware release is blocked when its exact built-image package manifest shows any unresolved affected High/Critical advisory in a package included in the image. Moderate advisories require documented applicability, mitigation, accepted residual risk and an expiry date before release. Source-only evidence never proves the flashed image is patched.",
+      "required_image_evidence": [
+        "Exact hardware SKU and PCB revision",
+        "Image SHA-256 and release/build provenance receipt",
+        "Installed package manifest with package name/version/release for procd, selected libustream variant, iwinfo/libiwinfo, rpcd, uhttpd, hostapd and all packages in the image",
+        "Advisory-to-package applicability assessment, including no-CVE fixes",
+        "Update/recovery path and post-update package manifest"
+      ],
+      "package_manifest_status": "not_available_for_a_physical_or_built_image_in_this_profile",
+      "current_vendor_baseline_disposition": "release_blocked_pending_fixed_package_set_or_explicit_security_review; public 1.6.1 source pins affected package revisions for the three packages above, while exact installed image package versions are not captured",
+      "current_main_disposition": "contains the fixed package source revisions for all three packages in the pinned current-main snapshot; still a development snapshot and not an approved production image"
+    },
+    "remediation_targets": {
+      "high_severity_hours": 72,
+      "moderate_severity_days": 14,
+      "critical_severity_hours": 24,
+      "exceptions": "A release exception requires named owner, exact package/image digest, compensating control, written risk rationale, customer visibility and expiry; no indefinite exception."
+    },
+    "sources": [
+      {
+        "id": "openwrt-security-advisories",
+        "uri": "https://github.com/openwrt/openwrt/security/advisories"
+      },
+      {
+        "id": "openwrt-security-support-policy",
+        "uri": "https://lists.openwrt.org/pipermail/openwrt-announce/2026-December/000091.html"
+      },
+      {
+        "id": "procd-stable-backport",
+        "uri": "https://github.com/openwrt/openwrt/commit/5299b4cf6ea646515f92b23bd01167ff835d4f29"
+      },
+      {
+        "id": "ustream-stable-backport",
+        "uri": "https://github.com/openwrt/openwrt/commit/7f9fa5fa0fb6f50fd2553288aec826434db6421e"
+      },
+      {
+        "id": "iwinfo-stable-backport",
+        "uri": "https://github.com/openwrt/openwrt/commit/b0bd55820215ecef8677cee9447219ea806ec4fc"
+      },
+      {
+        "id": "procd-main-fix",
+        "uri": "https://github.com/openwrt/openwrt/commit/2190f98aec7663d1484b0de0bfc6f731bd888bfa"
+      },
+      {
+        "id": "iwinfo-main-fix",
+        "uri": "https://github.com/openwrt/openwrt/commit/15eec4dfb4605d4a9fc69a02ffc9f508c5b45843"
+      }
+    ]
+  }
 }
