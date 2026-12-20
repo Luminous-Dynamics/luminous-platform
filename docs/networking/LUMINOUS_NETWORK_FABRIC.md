@@ -73,7 +73,7 @@ Separate three distinct decisions:
 
 LNF-MPATH-001 (draft PR #211) starts a deterministic Rust model and benchmark contract for the third decision. It does not modify MPTCP or QUIC wire formats, create subflows, or actuate routes. Linux MPTCP is the primary live comparator; path management and packet scheduling are distinct responsibilities.
 
-**Multipath QUIC status (verified 4 November 2026):** the IETF Datatracker lists `draft-ietf-quic-multipath-21` as an active QUIC WG Internet-Draft with intended Proposed Standard status, submitted to the IESG and in the RFC Editor queue, with RFC Editor status "Awaiting Editor Assignment". It is not yet a published RFC. The current draft introduces path IDs, per-path connection IDs and packet-number spaces, path initiation/validation/closure, and per-path congestion-control state. It explicitly does not standardize address discovery/management or packet scheduling; it notes that using multiple paths for one stream can impose in-order delivery delay governed by the slowest path used. It also highlights per-path resource-exhaustion/amplification risks and notes that ACKs may return on a different path, complicating path RTT estimation. LNF must keep four concerns distinct: link discovery/broker eligibility, transport path lifecycle, congestion control, and application/packet scheduling. Any QUIC adapter must pin an exact interoperable implementation revision, cap candidate/path resources, delay expensive per-path allocation until path validation, and benchmark ACK-path asymmetry, per-stream head-of-line delay, PMTU differences, validation failures and path-count exhaustion. These are additional LNF policy/evidence requirements, not features supplied automatically by the draft.
+**Multipath QUIC status (verified 20 December 2026):** `draft-ietf-quic-multipath-21` was published in November 2026 as **RFC 10069, Managing Multiple Paths for a QUIC Connection**, Proposed Standard. RFC 10069 specifies explicit path identifiers and multipath connection/path lifecycle, including per-path packet-number spaces and congestion-control state. It explicitly does **not** specify address discovery/management or how applications schedule traffic over paths. LNF must keep four concerns distinct: link discovery/broker eligibility, transport path lifecycle, congestion control, and application/packet scheduling. Any QUIC adapter must pin an exact interoperable implementation revision, cap candidate/path resources, delay expensive per-path allocation until path validation, and benchmark ACK-path asymmetry, per-stream head-of-line delay, PMTU differences, validation failures and path-count exhaustion. These are additional LNF policy/evidence requirements, not features supplied automatically by the RFC 10069 transport specification. Official status: https://www.rfc-editor.org/rfc/rfc10069.html and https://datatracker.ietf.org/doc/rfc10069/.
 
 Do not assume that a per-path congestion window provides shared-bottleneck fairness. The multipath QUIC draft discusses the risk that multiple paths sharing a bottleneck can obtain excess bandwidth under independent per-path congestion control and points to coupled congestion control such as RFC 6356 LIA as a possible approach. Keep the congestion-control algorithm and packet scheduler as independently pinned experiment dimensions.
 
@@ -120,7 +120,7 @@ All actuating control follows: observe -> propose -> validate against determinis
 | Community mesh | 802.11s, batman-adv or other qualified routing | Topology options only; mesh does not create backhaul or encryption by itself |
 | Cellular | 3GPP LTE/5G; future IMT-2030 | Use authorized commercial/private-network paths; no custom PHY initially |
 | Open RAN | O-RAN interfaces and RIC architecture | Treat xApps/rApps as privileged attack surfaces; enforce zero-trust controls |
-| Multipath transport | Linux MPTCP (exact kernel/build); Multipath QUIC draft -21 implementation only where pinned and interoperable | Separate path management, congestion control and packet scheduling; no universal seamlessness claim |
+| Multipath transport | Linux MPTCP (exact kernel/build); RFC 10069 Multipath QUIC implementation only where pinned and interoperable | Separate path management, congestion control and packet scheduling; no universal seamlessness claim |
 | Device enrolment | IEEE 802.1AR, BRSKI/RFC 8995, 802.1X, RADIUS/AAA | Reuse mature credential lifecycle; profile privacy and ownership transfer |
 | DTN | BPv7/RFC 9171, TCPCLv4/RFC 9174 and suitable convergence layers | Interoperate with existing DTN implementations |
 | DTN security | BPSec/RFC 9172 and default contexts/RFC 9173 | Prefer standards; separately test key management and resource abuse |
@@ -379,3 +379,104 @@ No transmission outside authorized spectrum and equipment conditions. No provide
 Reviewers should focus on whether the plane boundaries, standards choices, security semantics, benchmark denominators, evidence tiers, and phased implementation order are sound. Disagreement is expected and should result in a tighter design, not weaker claim boundaries.
 
 **Non-claim:** This document is an architecture and benchmark proposal. It does not prove that LNF outperforms a commercial operator, constitutes a 6G implementation, provides universal coverage, or is ready for production or field deployment.
+
+### December 2026 external scheduler baseline update
+
+The current LNF multipath profile tracks the December 2026 IEEE Transactions on Mobile Computing DaMPS/CaDaMPS study (DOI 10.1109/TMC.2026.3731179) as an external paper baseline. The paper reports DaMPS deadline-adherence gains of 6.37–63.05%, CaDaMPS gains of 5.32–61.44%, and 20–59% lower average packet cost for CaDaMPS in its own MPQUIC/Mininet experiments. These are not matched LNF measurements and the exact paper implementation has not yet been reproduced at a pinned commit. LNF must compare useful on-time task completion, cost, energy, reordering exposure and fairness under matched workloads before claiming an advantage. Source: https://doi.org/10.1109/TMC.2026.3731179.
+
+
+## 14. Layered global-Internet resilience and satellite federation (2026-12-20)
+
+### 14.1 Design objective: preserve useful services, not merely link reachability
+
+The Internet is a federation of independently operated networks, peering points, access systems, data centres, submarine cables, terrestrial backhaul and satellite systems. LNF does not attempt to replace BGP, the global fiber backbone, IXPs, transport protocols or commercial operator control planes. It aims to make local and regional services survive when external paths are missing or degraded, then compose independently governed providers when paths are available.
+
+A resilient deployment is layered:
+
+1. **Local service island.** Community LAN/Wi-Fi, local authoritative DNS for essential zones, local time service with a declared holdover/uncertainty bound, identity and authorization caches under an explicit offline policy, emergency communication, local application endpoints, package/document mirrors, and bounded store-and-forward. This layer must still function when every WAN interface is disconnected.
+2. **Local interconnection.** Neutral local IXP/peering where available, local caches/CDN nodes, local hosting and community service operators. Local traffic should not need to hairpin through a distant region. The local IXP/control plane itself needs independent power, routing and facility dependencies.
+3. **Provider-neutral access federation.** Multiple independently contracted fiber, fixed-wireless, mobile and satellite uplinks terminate on a community or institutional gateway. The LNF broker admits offers by service class, cost, capacity, time, trust and failure-domain evidence. Local routing remains autonomous; the federation is not a global forwarding consensus.
+4. **Regional network fabric.** Regional transit, IXPs, national research/education networks, mobile cores and operator domains exchange reachability and scoped service offers. Existing BGP/RPKI/RFC 9234, ACTN/PCEP/RSVP-TE and operator control planes remain responsible for their established functions.
+5. **Inter-regional delay-tolerant layer.** BPv7, BPSec, SABR/CGR and ION IRF carry store-and-forward traffic over intermittent, scheduled or high-latency paths. LCF composes regional route offers and resource commitments; it does not implement a competing CGR/SABR forwarder.
+6. **Optional optical space layer.** Cross-vendor optical terminals and relay systems are an advanced extension, requiring standards conformance, interoperable acquisition/pointing/tracking, operator agreements, routing/security integration and national/international regulatory coordination. It is not a prerequisite for a resilient community gateway.
+
+### 14.2 Service-state taxonomy
+
+Do not collapse all connectivity into a binary online flag. Report state per service, destination class, time window and vantage:
+
+- LOCAL_AVAILABLE: local service completed within its declared SLO, without relying on WAN.
+- GLOBAL_REACHABLE: an external endpoint is reachable and the service completed within its declared SLO.
+- GLOBAL_DEGRADED: an external path remains reachable but latency, jitter, loss, cost, throughput, quota or deadline adherence has degraded beyond the SLO.
+- DISCONNECTED_LOCAL_AVAILABLE: external reachability is absent, while the local service island remains useful.
+- SERVICE_UNAVAILABLE: the requested task could not complete from any authorized path or local copy.
+- UNKNOWN: telemetry, monitor, time base, dependency evidence or authorization is insufficient to support a conclusion.
+
+A route that answers ping but misses an application deadline is not equivalent to a healthy route. A local service success is not evidence that the global Internet is reachable. Each observation records its vantage, destination, measurement interval, freshness, clock error, service class, payload/task and provenance.
+
+### 14.3 Dependency diversity, not provider count
+
+Two providers are not independent merely because they have different brands, ASNs, SIMs, terminals or retail accounts. Shared failure domains can include submarine cables, landing stations, ducts, poles, power feeds, colocation sites, upstream transit, IXPs, DNS resolvers, cloud identity/control planes, terminal/gateway locations, spectrum coordination and national backhaul.
+
+Calypso's December 2026 Route Stress work is useful as a **probabilistic candidate dependency observation**: it combines submarine-cable routes/landing points, terrestrial connections, operator cable usage and measured traceroute/latency evidence to infer likely cable traversals. It is not a complete or independently audited physical inventory. LNF/Sol Atlas may use it to add candidate common-risk edges and risk concentration signals, but must not certify independence from the absence of an inferred cable dependency.
+
+Similarly, IXP withdrawal experiments show that reachability can remain while path latency degrades materially. LNF must include GLOBAL_DEGRADED rather than recording only up/down reachability.
+
+### 14.4 What a federated Starlink can mean
+
+Separate three technically and commercially different goals:
+
+**A. Multi-WAN community access federation — feasible now, subject to provider terms.** A community gateway aggregates independent subscriptions or approved wholesale services from satellite, fiber, mobile and fixed wireless providers. Each terminal remains attached to its provider's network; LNF selects or combines ordinary IP uplinks through existing routing/MPTCP/QUIC and can retain local service during global outages. This is not a federated satellite constellation.
+
+**B. Provider service federation — requires explicit agreements.** Providers expose serviceability/capacity/quality offers, roaming or wholesale terms, quotas, authorized community access and settlement rules. LNF can compose these offers and preserve operator-local control. It must not bypass subscription, resale, terminal-count, geofencing or spectrum rules.
+
+**C. Cross-constellation optical/network federation — long-term research.** It requires open/interoperable terminal and network interfaces, shared or translated control-plane semantics, cross-provider routing, security/identity, acquisition/handover behavior, resource accounting and legal coordination. The existence of Starlink's internal laser mesh, or its third-party satellite-bus Mini Laser product, does not establish that unrelated operators can route arbitrary traffic through Starlink's mesh. SDA OCT versions 3.2.0 and 4.0.0 are a more appropriate cross-vendor qualification baseline within their stated architecture; CCSDS 141.0-B-2 is a distinct non-coherent optical physical-layer standard. Neither document proves that Starlink, SDA OCT and CCSDS-compliant terminals are mutually interoperable.
+
+Provider-contract gating is part of the technical system. Starlink's currently published terms prohibit resale/unauthorized agency by default, with an exception for community Wi-Fi/hotspot resale under qualifying Priority/Business plans in the applicable agreement. Current Business/Global Business descriptions also specify geographic/use and service-line terminal limits. The broker must bind the exact plan, territory, agreement revision, terminal association and written authorization. If permission is unknown, commercial sharing is not admitted.
+
+Satellite spectrum/orbit use is subject to national administration licensing and the international Radio Regulations/coordination process. A multi-provider gateway or optical terminal does not receive automatic spectrum rights from being technically compatible.
+
+### 14.5 Outage and degradation benchmark campaign
+
+The primary unit of success is a **useful task completed on time**, not a connected interface or peak link rate.
+
+Preregister the same workloads and traces against local-only, single-uplink, multi-WAN failover, concurrent multipath, regional IXP/peering, and DTN/store-forward configurations. Inject:
+
+- total upstream loss with local LAN/service island retained;
+- individual provider withdrawal, quota exhaustion and congestion;
+- two retail providers sharing the same cable, landing site, power or gateway;
+- IXP route-community withdrawal and degraded path detour;
+- submarine cable/landing station/backhaul failure with route stress;
+- local gateway reboot, power loss, DNS/NTP/identity dependency loss;
+- invalid/stale authorization or revocation during a long partition;
+- DTN contact cancellation, delay, custody rejection, receiver disk-full and restart;
+- terminal/gateway loss, beam or provider handover, and recovery;
+- multi-region membership change, passageway refusal and stale route offer.
+
+Report at least:
+
+- local task completion ratio and deadline-adherence distribution;
+- external task completion ratio and GLOBAL_DEGRADED time;
+- p50/p95/p99 latency, jitter, loss and useful goodput;
+- time to detect, fail over, recover and reconcile;
+- cost and energy per useful on-time task/household;
+- queue age, oldest undelivered item, duplicate bytes and receiver reordering;
+- availability by service class and region, not just by link;
+- dependency coverage and Route Stress, with inferred/observed/audited confidence kept distinct;
+- local power autonomy, local DNS/cache/auth success and bounded storage/queue exhaustion.
+
+Non-compensatory proposed gates: zero false authorization/over-admission/release; zero false physical-independence claims in ground-truth controls; no lost messages after durable receiver acceptance; no application outcome before durable inbox commit; and no promotion from reachability to useful delivery without the matching service evidence. Throughput or speed improvements cannot compensate for one of these invariant failures.
+
+### 14.6 Current external references
+
+- Internet Society, Calypso's Voyage (8 December 2026): https://pulse.internetsociety.org/en/blog/2026/12/calypsos-voyage-charting-traceroute-paths-through-submarine-cables/
+- Internet Society, Measuring IXP Resilience with BGP Community Withdrawals (3 November 2026): https://pulse.internetsociety.org/en/blog/2026/11/measuring-ixp-resilience-with-bgp-community-withdrawals/
+- Internet Society, IXPs and Local Interconnection Ecosystems (13 October 2026): https://www.internetsociety.org/resources/policybriefs/2026/ixps-and-local-interconnection-ecosystems/
+- ITU, submarine cable resilience report (10 July 2026): https://www.itu.int/en/mediacentre/Pages/PR-2026-07-10-Submarine-cable-resilience-report.aspx
+- Starlink Terms of Service: https://starlink.com/legal/documents/
+- Starlink Business / Global Business plan description: https://starlink.com/us/support/article/1124df77-fdec-91e7-bed9-ba489cffda25
+- Starlink Progress Report 2025: https://starlink.com/public-files/starlinkProgressReport_2025.pdf
+- SDA Optical Communications Terminal standards: https://www.sda.mil/home/work-with-us/resources/
+- CCSDS 141.0-B-2, Non-Coherent Optical Communications Physical Layer (March 2026): https://ccsds.org/publications/bluebooks/entry/4662/
+- ITU satellite regulation and coordination: https://www.itu.int/en/mediacentre/backgrounders/Pages/Regulation-of-Satellite-Systems.aspx
+
+**Non-claim:** This section defines an architecture and qualification programme. It does not establish Starlink partnership, wholesale permission, cross-constellation routing, physical cable independence, optical interoperability, licensed spectrum access, a production network or field superiority.
