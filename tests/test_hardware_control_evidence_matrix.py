@@ -46,7 +46,9 @@ class HardwareControlEvidenceMatrixTests(unittest.TestCase):
     def test_pass_without_assessment_record_fails(self) -> None:
         matrix = copy.deepcopy(self.matrix)
         matrix["controls"][0]["status"] = "PASS"
-        self.assertTrue(any("requires an assessment record" in error for error in self.errors(matrix)))
+        errors = self.errors(matrix)
+        self.assertTrue(errors)
+        self.assertTrue(any("requires an assessment record" in error for error in errors))
 
     def test_pass_with_open_gap_fails(self) -> None:
         matrix = copy.deepcopy(self.matrix)
@@ -61,7 +63,9 @@ class HardwareControlEvidenceMatrixTests(unittest.TestCase):
             "evidence_refs": ["https://example.org/evidence/receipt.json"],
             "limitations": []
         }
-        self.assertTrue(any("PASS cannot have open gaps" in error for error in self.errors(matrix)))
+        errors = self.errors(matrix)
+        self.assertTrue(errors)
+        self.assertTrue(any("PASS cannot have open gaps" in error for error in errors))
 
     def test_not_evaluated_cannot_carry_a_pass_record(self) -> None:
         matrix = copy.deepcopy(self.matrix)
@@ -74,7 +78,9 @@ class HardwareControlEvidenceMatrixTests(unittest.TestCase):
             "evidence_refs": ["https://example.org/evidence/receipt.json"],
             "limitations": []
         }
-        self.assertTrue(any("must not carry an assessment record" in error for error in self.errors(matrix)))
+        errors = self.errors(matrix)
+        self.assertTrue(errors)
+        self.assertTrue(any("must not carry an assessment record" in error for error in errors))
 
 
 if __name__ == "__main__":
