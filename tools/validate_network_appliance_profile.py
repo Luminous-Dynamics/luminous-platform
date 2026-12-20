@@ -339,8 +339,8 @@ def validate_profile_data(
         if not isinstance(item, dict):
             continue
         ids = item.get("test_ids", [])
-        if not isinstance(ids, list):
-            _error(errors, f"{item.get('control_id')} test_ids must be an array")
+        if not isinstance(ids, list) or not all(isinstance(test_id, str) for test_id in ids):
+            _error(errors, f"{item.get('control_id')} test_ids must be an array of strings")
             continue
         unknown_tests = sorted(set(ids) - REQUIRED_TEST_IDS)
         if unknown_tests:
@@ -358,8 +358,10 @@ def validate_profile_data(
     expected_order = ["exact_device_and_component_evidence","net_osi_001_deployment_scope_profile","xap_cross_layer_assurance_graph"]
     if mapping.get("composition_order") != expected_order:
         _error(errors, "device → deployment → XAP evidence composition order must remain explicit")
-    if not any("#499" in str(uri) for uri in [mapping.get("deployment_profile",{}).get("owner_issue","")]):
-        _error(errors, "NET-OSI-001 ownership reference #499 is required")
+    deployment_owner = mapping.get("deployment_profile", {})
+    deployment_owner_uri = deployment_owner.get("owner_issue", "") if isinstance(deployment_owner, dict) else ""
+    if not isinstance(deployment_owner_uri, str) or not deployment_owner_uri.endswith("/issues/499"):
+        _error(errors, "NET-OSI-001 ownership reference /issues/499 is required")
 
     stats = profile.get("statistical_policy", {})
     if not isinstance(stats, dict):
