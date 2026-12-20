@@ -4,7 +4,7 @@
 This runner validates the checked-in synthetic endpoint profile, approval records,
 capability registry, mutation receipt, and their local contract tests. It does not contact an endpoint, verify
 a cryptographic approval, authorize a target, or qualify an adapter/device.
-Raw validator/test output and traceback text are intentionally discarded.
+Raw validator/test output, raw test identifiers and traceback text are intentionally discarded; only one-way SHA-256 fingerprints of failing test IDs are retained for maintainer diagnosis.
 """
 from __future__ import annotations
 
@@ -681,7 +681,7 @@ def _write_worker_summary(path: Path, summary: dict[str, object]) -> None:
 
 
 def _run_test_worker(pattern: str, summary_path: Path) -> int:
-    """Child-only test entry point. It emits aggregate counts, never details."""
+    """Emit aggregate counters and one-way failing-test fingerprints, never raw details."""
     try:
         os.chdir(ROOT)
         loader = unittest.TestLoader()
