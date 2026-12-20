@@ -62,6 +62,27 @@ class NetworkApplianceProfileTests(unittest.TestCase):
                     test["execution"] = "emulated"
         self.assertTrue(any("must remain a physical test" in item for item in self.validate(profile)))
 
+    def test_malformed_unhashable_test_id_fails_closed(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["suites"][0]["tests"][0]["test_id"] = {"unexpected": "object"}
+        self.assertTrue(any("test ID set differs" in item for item in self.validate(profile)))
+
+    def test_malformed_line_rate_speed_fails_closed(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["line_rate_reference"][0]["link_speed"] = ["10GbE"]
+        errors = self.validate(profile)
+        self.assertTrue(any("line_rate_reference" in item for item in errors))
+
+    def test_receipt_schema_drift_is_rejected(self) -> None:
+        receipt = copy.deepcopy(self.receipt_schema)
+        del receipt["$defs"]["subject"]["required"][0]
+        errors = validate_profile_data(
+            copy.deepcopy(self.profile),
+            self.profile_schema,
+            receipt,
+        )
+        self.assertTrue(any("generic receipt $defs.subject" in item for item in errors))
+
     def test_combo_ports_must_remain_mutually_exclusive(self) -> None:
         profile = copy.deepcopy(self.profile)
         profile["subject"]["ports"][0]["shared_resource"] = False
