@@ -481,6 +481,19 @@ def validate_profile_data(
         _error(errors, "security advisory snapshot must bind to the vendor software baseline")
     if security.get("openwrt_release_tag") != "v25.12.6":
         _error(errors, "security advisory snapshot must preserve the exact vendor OpenWrt release base")
+    advisories = security.get("advisories", [])
+    advisories = advisories if isinstance(advisories, list) else []
+    advisory_ids = [item.get("id") for item in advisories if isinstance(item, dict)]
+    expected_advisory_ids = {"GHSA-mj72-jhc6-x82j","GHSA-prm4-4v9v-r56r","GHSA-w2jm-pvcf-5gwp","GHSA-43f3-wqwg-9588"}
+    if set(advisory_ids) != expected_advisory_ids or len(advisory_ids) != len(set(advisory_ids)):
+        _error(errors, "security advisory snapshot must preserve exactly the four 2026-12-19 OpenWrt GHSA records")
+    severity_by_id = {item.get("id"): item.get("severity") for item in advisories if isinstance(item, dict)}
+    if severity_by_id.get("GHSA-prm4-4v9v-r56r") != "high":
+        _error(errors, "procd hotplug environment advisory must retain High severity")
+    if any(item.get("source_range_assessment") != "affected" for item in advisories if isinstance(item, dict)):
+        _error(errors, "vendor source package revisions must remain marked in the affected range")
+    if any(item.get("image_status") not in {"not_verified_without_installed_image_manifest","package_selected_by_public_8x_configuration_image_manifest_unverified"} for item in advisories if isinstance(item, dict)):
+        _error(errors, "advisory records must not claim flashed-image verification without an image manifest")
     packages_raw = security.get("package_source_assessments", [])
     packages = packages_raw if isinstance(packages_raw, list) else []
     package_map = {item.get("package"): item for item in packages if isinstance(item, dict)}
