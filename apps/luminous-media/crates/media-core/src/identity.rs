@@ -46,16 +46,20 @@ pub fn resolve_identifier<'a>(
         })
         .collect::<Vec<_>>();
 
-    match matches.as_slice() {
-        [] => IdentityResolution::NoMatch,
-        [record] => match record.evidence {
-            IdentifierEvidence::CrossVerified => IdentityResolution::Unique(record),
-            IdentifierEvidence::Conflicted => IdentityResolution::Conflicted(record),
-            IdentifierEvidence::SourceReported | IdentifierEvidence::Unknown => {
-                IdentityResolution::Unverified(record)
-            }
-        },
-        _ => IdentityResolution::Ambiguous(matches),
+    if matches.is_empty() {
+        return IdentityResolution::NoMatch;
+    }
+    if matches.len() > 1 {
+        return IdentityResolution::Ambiguous(matches);
+    }
+
+    let record = matches[0];
+    match record.evidence {
+        IdentifierEvidence::CrossVerified => IdentityResolution::Unique(record),
+        IdentifierEvidence::Conflicted => IdentityResolution::Conflicted(record),
+        IdentifierEvidence::SourceReported | IdentifierEvidence::Unknown => {
+            IdentityResolution::Unverified(record)
+        }
     }
 }
 
