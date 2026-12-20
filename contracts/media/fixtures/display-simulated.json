@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "symtropy-display-sim-0001",
+  "protocol_version": "display-qualification-v0.1",
+  "created_at": "2026-12-20T17:00:00Z",
+  "evidence_class": "simulated",
+  "test_spec": {
+    "suite_id": "display-halo-synthetic-v0",
+    "fixture_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "metric_ids": [
+      "simulated.subtitle_halo_proxy"
+    ],
+    "conditions": {
+      "scene": "bright-subtitle-on-dark-background",
+      "luminance_window_percent": 10
+    }
+  },
+  "software": {
+    "repository": "Luminous-Dynamics/symtropy",
+    "commit_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "binary_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "engine_version": "symtropy-simulation-prototype"
+  },
+  "simulation_config": {
+    "engine": "synthetic-display-scenario",
+    "seed": 42,
+    "scenario_id": "rgb-zone-boundary-halo-v0",
+    "network_trace_sha256": null
+  },
+  "device": null,
+  "instrument": null,
+  "environment": null,
+  "observations": [
+    {
+      "metric_id": "simulated.subtitle_halo_proxy",
+      "value": 0.18,
+      "unit": "normalized_simulation_units",
+      "uncertainty": null,
+      "method": "Synthetic zone-boundary model; not a physical luminance measurement.",
+      "raw_artifact_sha256": null
+    }
+  ],
+  "result": {
+    "status": "inconclusive",
+    "rule_id": "simulated-only-no-hardware-claim",
+    "limitations": [
+      "Synthetic scenario only.",
+      "No physical display, optical instrument, calibrated source, or HDMI chain was measured.",
+      "This fixture must never be reported as hardware-measured evidence."
+    ]
+  }
+}
