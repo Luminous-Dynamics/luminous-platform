@@ -279,6 +279,42 @@ mod tests {
     }
 
     #[test]
+    fn unavailable_offer_blocks_handoff() {
+        let unavailable = OfferObservation {
+            availability: OfferAvailability::Unavailable,
+            ..offer()
+        };
+        assert_eq!(
+            prepare_launch(&adapter(CapabilityState::Supported), &unavailable, "US").err(),
+            Some(LaunchBlockReason::OfferUnavailable)
+        );
+    }
+
+    #[test]
+    fn unknown_freshness_blocks_handoff() {
+        let unknown = OfferObservation {
+            freshness: DataFreshness::Unknown,
+            ..offer()
+        };
+        assert_eq!(
+            prepare_launch(&adapter(CapabilityState::Supported), &unknown, "US").err(),
+            Some(LaunchBlockReason::OfferFreshnessUnknown)
+        );
+    }
+
+    #[test]
+    fn nonstandard_port_is_rejected() {
+        let unsafe_offer = OfferObservation {
+            launch_uri: Some("https://watch.example.test:8443/title/001"),
+            ..offer()
+        };
+        assert_eq!(
+            prepare_launch(&adapter(CapabilityState::Supported), &unsafe_offer, "US").err(),
+            Some(LaunchBlockReason::UnsafeLaunchUri)
+        );
+    }
+
+    #[test]
     fn provider_mismatch_blocks_handoff() {
         let wrong = OfferObservation { provider_id: "another-provider", ..offer() };
         assert_eq!(prepare_launch(&adapter(CapabilityState::Supported), &wrong, "US").err(), Some(LaunchBlockReason::ProviderMismatch));
