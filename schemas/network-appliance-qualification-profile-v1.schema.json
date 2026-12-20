@@ -1,0 +1,1997 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luminousdynamics.io/schemas/network-appliance-qualification-profile-v1.schema.json",
+  "title": "Luminous Network Appliance Qualification Profile v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "profile_id",
+    "title",
+    "status",
+    "created_on",
+    "portfolio_item_id",
+    "intended_product_profiles",
+    "subject",
+    "trust_inventory",
+    "benchmark_methods",
+    "suites",
+    "proposed_targets",
+    "comparators",
+    "receipt_contract",
+    "references",
+    "limitations",
+    "non_claims",
+    "line_rate_reference",
+    "statistical_policy",
+    "assurance_mapping",
+    "assurance_oracles",
+    "external_observed_baselines",
+    "software_baselines",
+    "security_advisory_snapshot"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "luminous.network-appliance-qualification-profile.v1"
+    },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 8
+    },
+    "status": {
+      "enum": [
+        "draft_not_qualified",
+        "lab_ready",
+        "physical_testing",
+        "evidence_review",
+        "superseded"
+      ]
+    },
+    "created_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "portfolio_item_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "intended_product_profiles": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "edge_router",
+          "l2_l3_switch",
+          "multi_wan_gateway",
+          "security_gateway",
+          "wireless_ap",
+          "device_assurance"
+        ]
+      }
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manufacturer",
+        "model",
+        "exact_board_revision",
+        "physical_identity_state",
+        "soc",
+        "memory",
+        "storage",
+        "ports",
+        "optional_components"
+      ],
+      "properties": {
+        "manufacturer": {
+          "type": "string",
+          "minLength": 2
+        },
+        "model": {
+          "type": "string",
+          "minLength": 4
+        },
+        "exact_board_revision": {
+          "type": "string",
+          "minLength": 4
+        },
+        "physical_identity_state": {
+          "enum": [
+            "vendor_documented_only",
+            "physically_observed",
+            "cryptographically_bound"
+          ]
+        },
+        "soc": {
+          "type": "string",
+          "minLength": 2
+        },
+        "memory": {
+          "type": "string",
+          "minLength": 2
+        },
+        "storage": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 2
+          }
+        },
+        "ports": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "port_group",
+              "count",
+              "media",
+              "shared_resource",
+              "notes"
+            ],
+            "properties": {
+              "port_group": {
+                "type": "string",
+                "minLength": 2
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "media": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 2
+                }
+              },
+              "shared_resource": {
+                "type": "boolean"
+              },
+              "notes": {
+                "type": "string",
+                "minLength": 8
+              }
+            }
+          }
+        },
+        "optional_components": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 8
+          }
+        }
+      }
+    },
+    "trust_inventory": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "component_id",
+          "component",
+          "component_class",
+          "criticality",
+          "manufacturer",
+          "part_number",
+          "hardware_revision",
+          "firmware_name",
+          "firmware_version",
+          "firmware_digest",
+          "source_url",
+          "provenance_status",
+          "signature_status",
+          "update_mechanism",
+          "anti_rollback_status",
+          "recovery_status",
+          "measurement_status",
+          "coverage",
+          "required_evidence"
+        ],
+        "properties": {
+          "component_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "component": {
+            "type": "string",
+            "minLength": 3
+          },
+          "component_class": {
+            "type": "string",
+            "minLength": 3
+          },
+          "criticality": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "optional"
+            ]
+          },
+          "manufacturer": {
+            "type": "string",
+            "minLength": 2
+          },
+          "part_number": {
+            "type": "string",
+            "minLength": 2
+          },
+          "hardware_revision": {
+            "type": "string",
+            "minLength": 2
+          },
+          "firmware_name": {
+            "type": "string",
+            "minLength": 2
+          },
+          "firmware_version": {
+            "type": "string",
+            "minLength": 2
+          },
+          "firmware_digest": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "source_url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "provenance_status": {
+            "type": "string",
+            "enum": [
+              "immutable_silicon",
+              "source_build_recipe_observed",
+              "source_release_observed",
+              "vendor_documented",
+              "vendor_distribution_metadata_present",
+              "unknown",
+              "not_applicable"
+            ]
+          },
+          "signature_status": {
+            "type": "string",
+            "minLength": 3
+          },
+          "update_mechanism": {
+            "type": "string",
+            "minLength": 3
+          },
+          "anti_rollback_status": {
+            "type": "string",
+            "minLength": 3
+          },
+          "recovery_status": {
+            "type": "string",
+            "minLength": 3
+          },
+          "measurement_status": {
+            "type": "string",
+            "minLength": 3
+          },
+          "coverage": {
+            "enum": [
+              "measured",
+              "authenticated_not_measured",
+              "source_observed",
+              "vendor_documented",
+              "observed_only",
+              "unknown",
+              "not_supported",
+              "not_exercised"
+            ]
+          },
+          "required_evidence": {
+            "type": "string",
+            "minLength": 10
+          }
+        }
+      }
+    },
+    "benchmark_methods": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "scope",
+          "reference"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 2
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 10
+          },
+          "reference": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          }
+        }
+      }
+    },
+    "suites": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "suite_id",
+          "category",
+          "tests"
+        ],
+        "properties": {
+          "suite_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "category": {
+            "enum": [
+              "identity",
+              "assurance",
+              "switching",
+              "routing",
+              "performance",
+              "wireless",
+              "resilience"
+            ]
+          },
+          "tests": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "test_id",
+                "execution",
+                "objective",
+                "acceptance",
+                "negative_controls"
+              ],
+              "properties": {
+                "test_id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "execution": {
+                  "enum": [
+                    "software_only",
+                    "emulated",
+                    "physical_required",
+                    "physical_recoverable_unit"
+                  ]
+                },
+                "objective": {
+                  "type": "string",
+                  "minLength": 10
+                },
+                "acceptance": {
+                  "type": "string",
+                  "minLength": 10
+                },
+                "negative_controls": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "minLength": 8
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "proposed_targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "metric",
+          "target",
+          "unit",
+          "conditions"
+        ],
+        "properties": {
+          "metric": {
+            "type": "string",
+            "minLength": 3
+          },
+          "target": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "conditions": {
+            "type": "string",
+            "minLength": 15
+          }
+        }
+      }
+    },
+    "comparators": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "role",
+          "basis",
+          "source_url"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2
+          },
+          "role": {
+            "type": "string",
+            "minLength": 3
+          },
+          "basis": {
+            "type": "string",
+            "minLength": 20
+          },
+          "source_url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          }
+        }
+      }
+    },
+    "receipt_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "schema_path",
+        "required_campaign_profile_id",
+        "required_subject_portfolio_item_id",
+        "requirements",
+        "prohibited_promotions"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "luminous.hardware-test-receipt.v1"
+        },
+        "schema_path": {
+          "type": "string",
+          "minLength": 5
+        },
+        "required_campaign_profile_id": {
+          "type": "string",
+          "minLength": 3
+        },
+        "required_subject_portfolio_item_id": {
+          "type": "string",
+          "minLength": 3
+        },
+        "requirements": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 8
+          }
+        },
+        "prohibited_promotions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 8
+          }
+        }
+      }
+    },
+    "references": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "uri"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 2
+          },
+          "uri": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 8
+      }
+    },
+    "non_claims": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 8
+      }
+    },
+    "line_rate_reference": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "link_speed",
+          "frame_size_bytes",
+          "on_wire_bytes",
+          "theoretical_pps",
+          "frame_profile",
+          "notes"
+        ],
+        "properties": {
+          "link_speed": {
+            "type": "string",
+            "enum": [
+              "10GbE",
+              "2.5GbE",
+              "1GbE"
+            ]
+          },
+          "frame_size_bytes": {
+            "type": "integer",
+            "minimum": 64
+          },
+          "on_wire_bytes": {
+            "type": "integer",
+            "minimum": 84
+          },
+          "theoretical_pps": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "frame_profile": {
+            "type": "string",
+            "minLength": 5
+          },
+          "notes": {
+            "type": "string",
+            "minLength": 20
+          }
+        }
+      }
+    },
+    "statistical_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "confidence_level",
+        "zero_event_bound",
+        "positive_control_policy",
+        "performance_repeatability",
+        "packet_loss_policy",
+        "vlan_negative_policy"
+      ],
+      "properties": {
+        "confidence_level": {
+          "type": "number",
+          "minimum": 0.9,
+          "maximum": 0.9999
+        },
+        "zero_event_bound": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "formula",
+            "alpha",
+            "campaigns",
+            "caveat"
+          ],
+          "properties": {
+            "method": {
+              "const": "one_sided_exact_binomial_clopper_pearson"
+            },
+            "formula": {
+              "type": "string",
+              "minLength": 20
+            },
+            "alpha": {
+              "type": "number",
+              "minimum": 0.0001,
+              "maximum": 0.1
+            },
+            "campaigns": {
+              "type": "array",
+              "minItems": 3,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "trials",
+                  "maximum_false_accepts",
+                  "one_sided_upper_bound_fraction",
+                  "interpretation"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 3
+                  },
+                  "trials": {
+                    "type": "integer",
+                    "minimum": 3000
+                  },
+                  "maximum_false_accepts": {
+                    "const": 0
+                  },
+                  "one_sided_upper_bound_fraction": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "interpretation": {
+                    "type": "string",
+                    "minLength": 20
+                  }
+                }
+              }
+            },
+            "caveat": {
+              "type": "string",
+              "minLength": 40
+            }
+          }
+        },
+        "positive_control_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "minimum_trials",
+            "maximum_false_rejections_by_rule",
+            "zero_rejection_upper_bound_at_300",
+            "required_reporting",
+            "caveat"
+          ],
+          "properties": {
+            "minimum_trials": {
+              "type": "integer",
+              "minimum": 300
+            },
+            "maximum_false_rejections_by_rule": {
+              "type": "string",
+              "minLength": 30
+            },
+            "zero_rejection_upper_bound_at_300": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.02
+            },
+            "required_reporting": {
+              "type": "array",
+              "minItems": 4,
+              "items": {
+                "type": "string"
+              }
+            },
+            "caveat": {
+              "type": "string",
+              "minLength": 20
+            }
+          }
+        },
+        "performance_repeatability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "minimum_independent_repetitions",
+            "warmup_seconds",
+            "minimum_steady_state_measurement_seconds",
+            "minimum_latency_observations_for_p99_9",
+            "percentiles",
+            "report_each_run",
+            "retain_raw_latency_samples",
+            "report_confidence_intervals",
+            "do_not_average_percentile_values",
+            "randomized_case_order",
+            "invalid_run_conditions"
+          ],
+          "properties": {
+            "minimum_independent_repetitions": {
+              "type": "integer",
+              "minimum": 3
+            },
+            "warmup_seconds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minimum_steady_state_measurement_seconds": {
+              "type": "integer",
+              "minimum": 30
+            },
+            "minimum_latency_observations_for_p99_9": {
+              "type": "integer",
+              "minimum": 100000
+            },
+            "percentiles": {
+              "type": "array",
+              "minItems": 4,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "p50",
+                  "p95",
+                  "p99",
+                  "p99.9"
+                ]
+              }
+            },
+            "report_each_run": {
+              "const": true
+            },
+            "retain_raw_latency_samples": {
+              "const": true
+            },
+            "report_confidence_intervals": {
+              "const": true
+            },
+            "do_not_average_percentile_values": {
+              "const": true
+            },
+            "randomized_case_order": {
+              "const": true
+            },
+            "invalid_run_conditions": {
+              "type": "array",
+              "minItems": 4,
+              "items": {
+                "type": "string",
+                "minLength": 5
+              }
+            }
+          }
+        },
+        "packet_loss_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "required_fields",
+            "zero_event_bound_method",
+            "report_zero_loss_as_observed_zero_not_absolute_zero",
+            "caveat"
+          ],
+          "properties": {
+            "required_fields": {
+              "type": "array",
+              "minItems": 6,
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            },
+            "zero_event_bound_method": {
+              "const": "one_sided_exact_binomial_clopper_pearson"
+            },
+            "report_zero_loss_as_observed_zero_not_absolute_zero": {
+              "const": true
+            },
+            "caveat": {
+              "type": "string",
+              "minLength": 30
+            }
+          }
+        },
+        "vlan_negative_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "require_attempt_count_per_case",
+            "require_wire_observer",
+            "unauthorized_delivery_target",
+            "report_per_vlan_port_pair",
+            "include_isolation_positive_controls",
+            "caveat"
+          ],
+          "properties": {
+            "require_attempt_count_per_case": {
+              "const": true
+            },
+            "require_wire_observer": {
+              "const": true
+            },
+            "unauthorized_delivery_target": {
+              "const": 0
+            },
+            "report_per_vlan_port_pair": {
+              "const": true
+            },
+            "include_isolation_positive_controls": {
+              "const": true
+            },
+            "caveat": {
+              "type": "string",
+              "minLength": 30
+            }
+          }
+        }
+      }
+    },
+    "assurance_mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "xap_control_matrix_uri",
+        "xap_assurance_graph_uri",
+        "deployment_profile",
+        "xap_owner_issue",
+        "controls",
+        "composition_order",
+        "rules"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "luminous.network-appliance-assurance-mapping.v0.1"
+        },
+        "xap_control_matrix_uri": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "xap_assurance_graph_uri": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "deployment_profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "profile_id",
+            "version",
+            "schema_uri",
+            "empty_template_uri",
+            "owner_issue",
+            "responsibility"
+          ],
+          "properties": {
+            "profile_id": {
+              "const": "luminous-l2l3-deployment-profile"
+            },
+            "version": {
+              "const": "0.1"
+            },
+            "schema_uri": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            "empty_template_uri": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            "owner_issue": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            "responsibility": {
+              "type": "string",
+              "minLength": 40
+            }
+          }
+        },
+        "xap_owner_issue": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "controls": {
+          "type": "array",
+          "minItems": 9,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "control_id",
+              "osi_layer",
+              "topic",
+              "profile_scope",
+              "test_ids",
+              "uncovered",
+              "owner"
+            ],
+            "properties": {
+              "control_id": {
+                "type": "string",
+                "pattern": "^L[123]-[A-Z0-9-]+$"
+              },
+              "osi_layer": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3
+              },
+              "topic": {
+                "type": "string",
+                "minLength": 5
+              },
+              "profile_scope": {
+                "type": "string",
+                "enum": [
+                  "partial_device_evidence",
+                  "device_component_lifecycle",
+                  "partial_identity_only",
+                  "not_covered_by_device_profile",
+                  "device_physical_regression",
+                  "partial_device_behavior",
+                  "device_protocol_test_only"
+                ]
+              },
+              "test_ids": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "uncovered": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 10
+                }
+              },
+              "owner": {
+                "type": "string",
+                "minLength": 5
+              }
+            }
+          }
+        },
+        "composition_order": {
+          "type": "array",
+          "const": [
+            "exact_device_and_component_evidence",
+            "net_osi_001_deployment_scope_profile",
+            "xap_cross_layer_assurance_graph"
+          ]
+        },
+        "rules": {
+          "type": "array",
+          "minItems": 5,
+          "items": {
+            "type": "string",
+            "minLength": 10
+          }
+        }
+      }
+    },
+    "assurance_oracles": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "oracle_id",
+          "state",
+          "kind",
+          "candidate_tools",
+          "evidence_class",
+          "claim_scope",
+          "required_inputs",
+          "limitations",
+          "prohibited_claims"
+        ],
+        "properties": {
+          "oracle_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "planned_not_integrated",
+              "required_for_physical_network_claims",
+              "required_for_device_assurance_claims"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 5
+          },
+          "candidate_tools": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 2
+            }
+          },
+          "evidence_class": {
+            "type": "string",
+            "minLength": 3
+          },
+          "claim_scope": {
+            "type": "string",
+            "minLength": 20
+          },
+          "required_inputs": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 5
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 10
+            }
+          },
+          "prohibited_claims": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 5
+            }
+          }
+        }
+      }
+    },
+    "external_observed_baselines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "baseline_id",
+          "source_title",
+          "source_url",
+          "publication_date",
+          "hardware_identity",
+          "software_identity",
+          "workload",
+          "reported_observations",
+          "evidence_quality",
+          "admissible_for_formal_ranking",
+          "allowed_use",
+          "limitations"
+        ],
+        "properties": {
+          "baseline_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "source_title": {
+            "type": "string",
+            "minLength": 5
+          },
+          "source_url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "publication_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "hardware_identity": {
+            "type": "string",
+            "minLength": 20
+          },
+          "software_identity": {
+            "type": "string",
+            "minLength": 10
+          },
+          "workload": {
+            "type": "string",
+            "minLength": 20
+          },
+          "reported_observations": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ethernet_2_5g_gbps",
+              "ethernet_10g_gbps",
+              "soc_temperature_c",
+              "power_watts"
+            ],
+            "properties": {
+              "ethernet_2_5g_gbps": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "send",
+                  "receive",
+                  "scope_note"
+                ],
+                "properties": {
+                  "send": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "receive": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "scope_note": {
+                    "type": "string",
+                    "minLength": 20
+                  }
+                }
+              },
+              "ethernet_10g_gbps": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "send",
+                  "receive",
+                  "scope_note"
+                ],
+                "properties": {
+                  "send": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "receive": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "scope_note": {
+                    "type": "string",
+                    "minLength": 20
+                  }
+                }
+              },
+              "soc_temperature_c": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "upper_reported",
+                  "scope_note"
+                ],
+                "properties": {
+                  "upper_reported": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "scope_note": {
+                    "type": "string",
+                    "minLength": 20
+                  }
+                }
+              },
+              "power_watts": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "idle",
+                  "load",
+                  "scope_note"
+                ],
+                "properties": {
+                  "idle": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "load": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "scope_note": {
+                    "type": "string",
+                    "minLength": 20
+                  }
+                }
+              }
+            }
+          },
+          "evidence_quality": {
+            "const": "informal_uncontrolled_external_observation"
+          },
+          "admissible_for_formal_ranking": {
+            "const": false
+          },
+          "allowed_use": {
+            "type": "string",
+            "minLength": 30
+          },
+          "limitations": {
+            "type": "array",
+            "minItems": 4,
+            "items": {
+              "type": "string",
+              "minLength": 10
+            }
+          }
+        }
+      }
+    },
+    "software_baselines": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "baseline_id",
+          "role",
+          "source_repository",
+          "source_revision",
+          "release",
+          "upstream_base",
+          "release_lock",
+          "feeds",
+          "board_patch_file_count",
+          "mxl_patch_series",
+          "proprietary_ui",
+          "licensing_summary",
+          "source_closure",
+          "test_coverage",
+          "documented_product_limitations",
+          "evidence_quality",
+          "admissible_for_software_comparison",
+          "admissible_for_physical_qualification"
+        ],
+        "properties": {
+          "baseline_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9.]+)*$"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "upstream_os_base_reference",
+              "vendor_reference_distribution",
+              "upstream_os_development_snapshot"
+            ]
+          },
+          "source_repository": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "source_revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "release": {
+            "type": "string",
+            "minLength": 2
+          },
+          "upstream_base": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "repository",
+                  "tag",
+                  "commit"
+                ],
+                "properties": {
+                  "repository": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "tag": {
+                    "type": "string"
+                  },
+                  "commit": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  }
+                }
+              }
+            ]
+          },
+          "release_lock": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "git_blob_sha1",
+                  "generated_at",
+                  "downloads_lock_sha256",
+                  "pinned_feed_count",
+                  "source_delivery_record_present",
+                  "original_firmware_input_lock_present_in_public_checkout"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "generated_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "downloads_lock_sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "pinned_feed_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "source_delivery_record_present": {
+                    "type": "boolean"
+                  },
+                  "original_firmware_input_lock_present_in_public_checkout": {
+                    "type": "boolean"
+                  },
+                  "git_blob_sha1": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  }
+                }
+              }
+            ]
+          },
+          "feeds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "repository",
+                "commit"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "repository": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "commit": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{40}$"
+                }
+              }
+            }
+          },
+          "board_patch_file_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "mxl_patch_series": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "file_count",
+                  "upstream_origin_commit",
+                  "upstream_kernel_scope",
+                  "do_not_submit_patch_count",
+                  "do_not_submit_patches",
+                  "status",
+                  "physical_acceptance"
+                ],
+                "properties": {
+                  "file_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "upstream_origin_commit": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  "upstream_kernel_scope": {
+                    "type": "string"
+                  },
+                  "do_not_submit_patch_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "do_not_submit_patches": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "name",
+                        "sha256",
+                        "purpose"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "purpose": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "physical_acceptance": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          },
+          "proprietary_ui": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "present",
+              "artifact",
+              "version",
+              "sha256",
+              "license_path",
+              "redistribution_status",
+              "no_ui_build_available",
+              "no_ui_functionality"
+            ],
+            "properties": {
+              "present": {
+                "type": "boolean"
+              },
+              "artifact": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sha256": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "license_path": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "redistribution_status": {
+                "type": "string"
+              },
+              "no_ui_build_available": {
+                "type": "boolean"
+              },
+              "no_ui_functionality": {
+                "type": "string"
+              }
+            }
+          },
+          "licensing_summary": {
+            "type": "string",
+            "minLength": 30
+          },
+          "source_closure": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "upstream_sources_embedded",
+              "feeds_embedded",
+              "download_cache_embedded",
+              "network_fetch_required",
+              "go_dependencies_downloaded_during_build",
+              "byte_identical_output_claimed",
+              "source_delivery_record_present",
+              "original_firmware_input_lock_present"
+            ],
+            "properties": {
+              "upstream_sources_embedded": {
+                "type": "boolean"
+              },
+              "feeds_embedded": {
+                "type": "boolean"
+              },
+              "download_cache_embedded": {
+                "type": "boolean"
+              },
+              "network_fetch_required": {
+                "type": "boolean"
+              },
+              "go_dependencies_downloaded_during_build": {
+                "type": "boolean"
+              },
+              "byte_identical_output_claimed": {
+                "type": "boolean"
+              },
+              "source_delivery_record_present": {
+                "type": "boolean"
+              },
+              "original_firmware_input_lock_present": {
+                "type": "boolean"
+              }
+            }
+          },
+          "test_coverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "static_test_paths",
+              "test_scope",
+              "physical_board_acceptance"
+            ],
+            "properties": {
+              "static_test_paths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "test_scope": {
+                "type": "string",
+                "minLength": 30
+              },
+              "physical_board_acceptance": {
+                "type": "string"
+              }
+            }
+          },
+          "documented_product_limitations": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 20
+            }
+          },
+          "evidence_quality": {
+            "type": "string",
+            "enum": [
+              "public_source_revision_pin",
+              "public_source_and_release_lock_review"
+            ]
+          },
+          "admissible_for_software_comparison": {
+            "type": "boolean"
+          },
+          "admissible_for_physical_qualification": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "security_advisory_snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "snapshot_date",
+        "vendor_source_baseline_id",
+        "vendor_source_revision",
+        "openwrt_release_tag",
+        "openwrt_release_commit",
+        "security_policy",
+        "package_source_assessments",
+        "release_admission",
+        "remediation_targets",
+        "sources",
+        "advisories"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "luminous.network-software-security-advisory-snapshot.v0.1"
+        },
+        "snapshot_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "vendor_source_baseline_id": {
+          "type": "string"
+        },
+        "vendor_source_revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "openwrt_release_tag": {
+          "type": "string"
+        },
+        "openwrt_release_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "security_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "announcement_date",
+            "policy",
+            "current_supported_stable",
+            "next_major_expected",
+            "advisory_tracking",
+            "implication"
+          ],
+          "properties": {
+            "announcement_date": {
+              "type": "string",
+              "format": "date"
+            },
+            "policy": {
+              "type": "string",
+              "minLength": 40
+            },
+            "current_supported_stable": {
+              "type": "string"
+            },
+            "next_major_expected": {
+              "type": "string",
+              "pattern": "^20[0-9]{2}-[0-9]{2}$"
+            },
+            "advisory_tracking": {
+              "type": "string",
+              "minLength": 40
+            },
+            "implication": {
+              "type": "string",
+              "minLength": 20
+            }
+          }
+        },
+        "package_source_assessments": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "package",
+              "role",
+              "vendor_source_version",
+              "vendor_source_commit",
+              "vendor_pkgrelease",
+              "vendor_public_source_has_specific_backport",
+              "vendor_image_selection",
+              "advisories",
+              "source_assessment",
+              "image_assessment",
+              "fixed_stable_branch_version",
+              "fixed_stable_branch_commit",
+              "fixed_current_main_version",
+              "fixed_current_main_commit",
+              "source_note",
+              "operational_conditions"
+            ],
+            "properties": {
+              "package": {
+                "type": "string",
+                "enum": [
+                  "procd",
+                  "ustream-ssl",
+                  "libiwinfo"
+                ]
+              },
+              "role": {
+                "type": "string",
+                "minLength": 5
+              },
+              "vendor_source_version": {
+                "type": "string",
+                "minLength": 5
+              },
+              "vendor_source_commit": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "vendor_pkgrelease": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "vendor_public_source_has_specific_backport": {
+                "const": false
+              },
+              "vendor_image_selection": {
+                "type": "string",
+                "minLength": 30
+              },
+              "advisories": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^GHSA-[a-z0-9-]+$"
+                }
+              },
+              "source_assessment": {
+                "const": "affected_source_package_revision"
+              },
+              "image_assessment": {
+                "type": "string",
+                "enum": [
+                  "not_verified_without_installed_image_manifest",
+                  "package_selected_by_public_8x_configuration_image_manifest_unverified"
+                ]
+              },
+              "fixed_stable_branch_version": {
+                "type": "string",
+                "minLength": 5
+              },
+              "fixed_stable_branch_commit": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "fixed_current_main_version": {
+                "type": "string",
+                "minLength": 5
+              },
+              "fixed_current_main_commit": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "source_note": {
+                "type": "string",
+                "minLength": 30
+              },
+              "operational_conditions": {
+                "type": "string",
+                "minLength": 40
+              }
+            }
+          }
+        },
+        "release_admission": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rule",
+            "required_image_evidence",
+            "package_manifest_status",
+            "current_vendor_baseline_disposition",
+            "current_main_disposition"
+          ],
+          "properties": {
+            "rule": {
+              "type": "string",
+              "minLength": 100
+            },
+            "required_image_evidence": {
+              "type": "array",
+              "minItems": 5,
+              "items": {
+                "type": "string",
+                "minLength": 10
+              }
+            },
+            "package_manifest_status": {
+              "type": "string",
+              "minLength": 20
+            },
+            "current_vendor_baseline_disposition": {
+              "type": "string",
+              "minLength": 40
+            },
+            "current_main_disposition": {
+              "type": "string",
+              "minLength": 40
+            }
+          }
+        },
+        "remediation_targets": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "high_severity_hours",
+            "moderate_severity_days",
+            "critical_severity_hours",
+            "exceptions"
+          ],
+          "properties": {
+            "high_severity_hours": {
+              "const": 72
+            },
+            "moderate_severity_days": {
+              "const": 14
+            },
+            "critical_severity_hours": {
+              "const": 24
+            },
+            "exceptions": {
+              "type": "string",
+              "minLength": 60
+            }
+          }
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 7,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "uri"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "uri": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://"
+              }
+            }
+          }
+        },
+        "advisories": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "package",
+              "severity",
+              "published_on",
+              "title",
+              "affected_range",
+              "vendor_source_version",
+              "source_range_assessment",
+              "image_status",
+              "preconditions",
+              "fix_uri",
+              "advisory_uri"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^GHSA-[a-z0-9-]+$"
+              },
+              "package": {
+                "type": "string",
+                "enum": [
+                  "procd",
+                  "ustream-ssl",
+                  "libiwinfo"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "moderate",
+                  "high",
+                  "critical"
+                ]
+              },
+              "published_on": {
+                "type": "string",
+                "format": "date"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 15
+              },
+              "affected_range": {
+                "type": "string",
+                "minLength": 10
+              },
+              "vendor_source_version": {
+                "type": "string",
+                "minLength": 5
+              },
+              "source_range_assessment": {
+                "const": "affected"
+              },
+              "image_status": {
+                "type": "string",
+                "enum": [
+                  "not_verified_without_installed_image_manifest",
+                  "package_selected_by_public_8x_configuration_image_manifest_unverified"
+                ]
+              },
+              "preconditions": {
+                "type": "string",
+                "minLength": 50
+              },
+              "fix_uri": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://"
+              },
+              "advisory_uri": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://github.com/openwrt/openwrt/security/advisories/GHSA-"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
