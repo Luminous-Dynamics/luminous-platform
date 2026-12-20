@@ -299,6 +299,41 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         profile["line_rate_reference"].pop()
         self.assertTrue(any("cover all 12" in item for item in self.validate(profile)))
 
+    def test_software_baselines_require_exact_upstream_and_vendor_refs(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["software_baselines"].pop()
+        self.assertTrue(any("exact upstream OpenWrt and BpiRouterOS" in item for item in self.validate(profile)))
+
+    def test_vendor_mxl_backport_must_disclose_do_not_submit_patches(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        vendor = next(x for x in profile["software_baselines"] if x["baseline_id"] == "bpirouteros-v1.6.1")
+        vendor["mxl_patch_series"]["do_not_submit_patch_count"] = 0
+        self.assertTrue(any("three DO-NOT-SUBMIT" in item for item in self.validate(profile)))
+
+    def test_vendor_proprietary_ui_cannot_be_marked_freely_redistributable(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        vendor = next(x for x in profile["software_baselines"] if x["baseline_id"] == "bpirouteros-v1.6.1")
+        vendor["proprietary_ui"]["redistribution_status"] = "freely_redistributable"
+        self.assertTrue(any("prior-written-permission" in item for item in self.validate(profile)))
+
+    def test_vendor_build_cannot_claim_hermetic_or_byte_identical(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        vendor = next(x for x in profile["software_baselines"] if x["baseline_id"] == "bpirouteros-v1.6.1")
+        vendor["source_closure"]["byte_identical_output_claimed"] = True
+        self.assertTrue(any("not be described as hermetic or byte-identical" in item for item in self.validate(profile)))
+
+    def test_software_source_provenance_remains_software_only(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        test = next(t for suite in profile["suites"] for t in suite["tests"] if t["test_id"] == "software-baseline-provenance")
+        test["execution"] = "physical_required"
+        self.assertTrue(any("must remain software_only" in item for item in self.validate(profile)))
+
+    def test_combo_media_ipv6_and_dns_gates_remain_physical(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        test = next(t for suite in profile["suites"] for t in suite["tests"] if t["test_id"] == "routing-ipv6-multiwan-failover")
+        test["execution"] = "software_only"
+        self.assertTrue(any("must remain physical_required" in item for item in self.validate(profile)))
+
     def test_assurance_oracle_inventory_requires_exact_six_ids(self) -> None:
         profile = copy.deepcopy(self.profile)
         profile["assurance_oracles"][0]["oracle_id"] = "invented-oracle"
