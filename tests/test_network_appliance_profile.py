@@ -380,6 +380,29 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         target["target"] = 1
         self.assertTrue(any("must retain a zero-event target" in item for item in self.validate(profile)))
 
+    def test_security_advisory_register_requires_exact_four_ids(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["security_advisory_snapshot"]["advisories"].pop()
+        self.assertTrue(any("exactly the four 2026-12-19" in item for item in self.validate(profile)))
+
+    def test_high_procd_advisory_cannot_be_downgraded(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        item = next(x for x in profile["security_advisory_snapshot"]["advisories"] if x["id"] == "GHSA-prm4-4v9v-r56r")
+        item["severity"] = "moderate"
+        self.assertTrue(any("must retain High severity" in item for item in self.validate(profile)))
+
+    def test_vendor_source_assessment_cannot_be_claimed_patched_without_evidence(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        item = next(x for x in profile["security_advisory_snapshot"]["advisories"] if x["id"] == "GHSA-mj72-jhc6-x82j")
+        item["source_range_assessment"] = "patched"
+        self.assertTrue(any("must remain marked in the affected range" in item for item in self.validate(profile)))
+
+    def test_advisory_cannot_claim_installed_image_verified(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        item = next(x for x in profile["security_advisory_snapshot"]["advisories"] if x["id"] == "GHSA-43f3-wqwg-9588")
+        item["image_status"] = "verified_fixed"
+        self.assertTrue(any("must not claim flashed-image verification" in item for item in self.validate(profile)))
+
     def test_security_advisory_snapshot_requires_three_package_records(self) -> None:
         profile = copy.deepcopy(self.profile)
         profile["security_advisory_snapshot"]["package_source_assessments"].pop()
