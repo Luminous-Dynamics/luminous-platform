@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "provider": {
+    "id": "fixture-provider",
+    "display_name": "Synthetic Example Provider",
+    "category": "subscription_streaming",
+    "website_uri": "https://example.invalid"
+  },
+  "market_codes": [
+    "US"
+  ],
+  "observed_at": "2026-12-20T15:00:00Z",
+  "expires_at": "2026-12-20T15:15:00Z",
+  "capabilities": {
+    "catalog_search": "unknown",
+    "availability_feed": "unknown",
+    "entitlement_check": "unknown",
+    "deep_link_browse": "unknown",
+    "deep_link_play": "unknown",
+    "progress_read": "unknown",
+    "progress_write": "unknown",
+    "subscription_management": "unknown",
+    "live_schedule": "unknown",
+    "accessibility_metadata": "unknown",
+    "first_party_playback": "unknown"
+  },
+  "authentication": "unknown",
+  "launch_policy": {
+    "supported": "unknown",
+    "https_domains": [],
+    "custom_schemes": [],
+    "requires_user_confirmation": true
+  },
+  "data_policy": {
+    "terms_uri": null,
+    "privacy_uri": null,
+    "attribution_required": false,
+    "attribution_text": null,
+    "max_cache_seconds": 0,
+    "credential_storage": "unknown"
+  },
+  "evidence": [],
+  "demo_only": true
+}
