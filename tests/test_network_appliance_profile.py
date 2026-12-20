@@ -316,6 +316,16 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         profile["software_baselines"].pop()
         self.assertTrue(any("exact upstream OpenWrt and BpiRouterOS" in item for item in self.validate(profile)))
 
+    def test_release_lock_digest_is_identified_as_git_blob_sha1(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        vendor = next(x for x in profile["software_baselines"] if x["baseline_id"] == "bpirouteros-v1.6.1")
+        lock = vendor["release_lock"]
+        self.assertIn("git_blob_sha1", lock)
+        self.assertNotIn("sha256", lock)
+        lock["git_blob_sha1"] = "z" * 40
+        errors = self.validate(profile)
+        self.assertTrue(any("git_blob_sha1" in item for item in errors))
+
     def test_vendor_mxl_backport_must_disclose_do_not_submit_patches(self) -> None:
         profile = copy.deepcopy(self.profile)
         vendor = next(x for x in profile["software_baselines"] if x["baseline_id"] == "bpirouteros-v1.6.1")
