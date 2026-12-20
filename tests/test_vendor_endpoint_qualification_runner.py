@@ -1199,7 +1199,11 @@ class QualificationRunnerContractTests(unittest.TestCase):
         )
         self.assertEqual(
             qualification.worker_summary_errors(
-                self._worker_summary(state="failed", errors=1),
+                self._worker_summary(
+                    state="failed",
+                    errors=1,
+                    failure_fingerprints=["b" * 64],
+                ),
                 "test_vendor_endpoint_qualification_runner.py",
                 1,
             ),
