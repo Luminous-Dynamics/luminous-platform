@@ -108,6 +108,19 @@ class NetworkApplianceProfileTests(unittest.TestCase):
         profile["line_rate_reference"].pop()
         self.assertTrue(any("cover all 12" in item for item in self.validate(profile)))
 
+    def test_required_competitive_benchmark_targets_cannot_be_removed(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["proposed_targets"] = [
+            item for item in profile["proposed_targets"]
+            if item["metric"] != "update-interruption-recovery-success"
+        ]
+        self.assertTrue(any("benchmark target contract is missing" in item for item in self.validate(profile)))
+
+    def test_benchmark_target_ids_must_be_unique(self) -> None:
+        profile = copy.deepcopy(self.profile)
+        profile["proposed_targets"].append(copy.deepcopy(profile["proposed_targets"][0]))
+        self.assertTrue(any("benchmark target metric IDs must be unique" in item for item in self.validate(profile)))
+
     def test_component_ids_must_be_unique(self) -> None:
         profile = copy.deepcopy(self.profile)
         profile["trust_inventory"][1]["component_id"] = profile["trust_inventory"][0]["component_id"]
