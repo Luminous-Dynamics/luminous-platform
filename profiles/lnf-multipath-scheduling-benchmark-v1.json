@@ -2,7 +2,7 @@
   "schema_version": "luminous.lnf-multipath-scheduling-profile.v1",
   "profile_id": "lnf-multipath-session-scheduling-v1",
   "status": "draft_targets_not_results",
-  "reviewed_on": "2026-11-02",
+  "reviewed_on": "2026-12-20",
   "objective": "Compare deterministic single-path and multipath session scheduling over the same broker-admitted path observations and useful-task workload.",
   "ownership_boundary": {
     "broker_owns_path_eligibility": true,
