@@ -26,7 +26,8 @@
     "statistical_policy",
     "assurance_mapping",
     "assurance_oracles",
-    "external_observed_baselines"
+    "external_observed_baselines",
+    "software_baselines"
   ],
   "properties": {
     "schema_version": {
@@ -1252,6 +1253,382 @@
               "type": "string",
               "minLength": 10
             }
+          }
+        }
+      }
+    },
+    "software_baselines": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "baseline_id",
+          "role",
+          "source_repository",
+          "source_revision",
+          "release",
+          "upstream_base",
+          "release_lock",
+          "feeds",
+          "board_patch_file_count",
+          "mxl_patch_series",
+          "proprietary_ui",
+          "licensing_summary",
+          "source_closure",
+          "test_coverage",
+          "documented_product_limitations",
+          "evidence_quality",
+          "admissible_for_software_comparison",
+          "admissible_for_physical_qualification"
+        ],
+        "properties": {
+          "baseline_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "upstream_os_base_reference",
+              "vendor_reference_distribution"
+            ]
+          },
+          "source_repository": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "source_revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "release": {
+            "type": "string",
+            "minLength": 2
+          },
+          "upstream_base": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "repository",
+                  "tag",
+                  "commit"
+                ],
+                "properties": {
+                  "repository": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "tag": {
+                    "type": "string"
+                  },
+                  "commit": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  }
+                }
+              }
+            ]
+          },
+          "release_lock": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "sha256",
+                  "generated_at",
+                  "downloads_lock_sha256",
+                  "pinned_feed_count",
+                  "source_delivery_record_present",
+                  "original_firmware_input_lock_present"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "generated_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "downloads_lock_sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "pinned_feed_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "source_delivery_record_present": {
+                    "type": "boolean"
+                  },
+                  "original_firmware_input_lock_present": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            ]
+          },
+          "feeds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "repository",
+                "commit"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "repository": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "commit": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{40}$"
+                }
+              }
+            }
+          },
+          "board_patch_file_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "mxl_patch_series": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "file_count",
+                  "upstream_origin_commit",
+                  "upstream_kernel_scope",
+                  "do_not_submit_patch_count",
+                  "do_not_submit_patches",
+                  "status",
+                  "physical_acceptance"
+                ],
+                "properties": {
+                  "file_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "upstream_origin_commit": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  "upstream_kernel_scope": {
+                    "type": "string"
+                  },
+                  "do_not_submit_patch_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "do_not_submit_patches": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "name",
+                        "sha256",
+                        "purpose"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "purpose": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "physical_acceptance": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          },
+          "proprietary_ui": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "present",
+              "artifact",
+              "version",
+              "sha256",
+              "license_path",
+              "redistribution_status",
+              "no_ui_build_available",
+              "no_ui_functionality"
+            ],
+            "properties": {
+              "present": {
+                "type": "boolean"
+              },
+              "artifact": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sha256": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "license_path": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "redistribution_status": {
+                "type": "string"
+              },
+              "no_ui_build_available": {
+                "type": "boolean"
+              },
+              "no_ui_functionality": {
+                "type": "string"
+              }
+            }
+          },
+          "licensing_summary": {
+            "type": "string",
+            "minLength": 30
+          },
+          "source_closure": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "upstream_sources_embedded",
+              "feeds_embedded",
+              "download_cache_embedded",
+              "network_fetch_required",
+              "go_dependencies_downloaded_during_build",
+              "byte_identical_output_claimed",
+              "source_delivery_record_present",
+              "original_firmware_input_lock_present"
+            ],
+            "properties": {
+              "upstream_sources_embedded": {
+                "type": "boolean"
+              },
+              "feeds_embedded": {
+                "type": "boolean"
+              },
+              "download_cache_embedded": {
+                "type": "boolean"
+              },
+              "network_fetch_required": {
+                "type": "boolean"
+              },
+              "go_dependencies_downloaded_during_build": {
+                "type": "boolean"
+              },
+              "byte_identical_output_claimed": {
+                "type": "boolean"
+              },
+              "source_delivery_record_present": {
+                "type": "boolean"
+              },
+              "original_firmware_input_lock_present": {
+                "type": "boolean"
+              }
+            }
+          },
+          "test_coverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "static_test_paths",
+              "test_scope",
+              "physical_board_acceptance"
+            ],
+            "properties": {
+              "static_test_paths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "test_scope": {
+                "type": "string",
+                "minLength": 30
+              },
+              "physical_board_acceptance": {
+                "type": "string"
+              }
+            }
+          },
+          "documented_product_limitations": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 20
+            }
+          },
+          "evidence_quality": {
+            "type": "string",
+            "enum": [
+              "public_source_revision_pin",
+              "public_source_and_release_lock_review"
+            ]
+          },
+          "admissible_for_software_comparison": {
+            "type": "boolean"
+          },
+          "admissible_for_physical_qualification": {
+            "type": "boolean"
           }
         }
       }
