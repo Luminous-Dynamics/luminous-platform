@@ -519,11 +519,11 @@ def validate_profile_data(
     if set(package_map) != {"procd", "ustream-ssl", "libiwinfo"}:
         _error(errors, "security advisory snapshot must contain procd, ustream-ssl and libiwinfo assessments")
     expected_package_state = {
-        "procd": ("2026.03.13~58eb263d-r1", "2026.03.13~58eb263d-r2", "5299b4cf6ea646515f92b23bd01167ff835d4f29"),
-        "ustream-ssl": ("2026.03.01~99f1c0db-r1", "2026.03.01~99f1c0db-r2", "7f9fa5fa0fb6f50fd2553288aec826434db6421e"),
-        "libiwinfo": ("2026.05.26~66bdd1a0-r1", "2026.12.16~fddb8642", "b0bd55820215ecef8677cee9447219ea806ec4fc"),
+        "procd": ("2026.03.13~58eb263d-r1", "2026.03.13~58eb263d-r2", "5299b4cf6ea646515f92b23bd01167ff835d4f29", "2026.12.14~e9c33ebe", "2190f98aec7663d1484b0de0bfc6f731bd888bfa"),
+        "ustream-ssl": ("2026.03.01~99f1c0db-r1", "2026.03.01~99f1c0db-r2", "7f9fa5fa0fb6f50fd2553288aec826434db6421e", "2026.12.16~56be6cb4", "5e5b4b3dbeaef80b9eddaf3079f7b99f0d2a605f"),
+        "libiwinfo": ("2026.05.26~66bdd1a0-r1", "2026.12.16~fddb8642", "b0bd55820215ecef8677cee9447219ea806ec4fc", "2026.12.16~fddb8642", "15eec4dfb4605d4a9fc69a02ffc9f508c5b45843"),
     }
-    for package, (vendor_version, fixed_version, fix_commit) in expected_package_state.items():
+    for package, (vendor_version, fixed_version, fix_commit, main_version, main_commit) in expected_package_state.items():
         item = package_map.get(package)
         if not isinstance(item, dict):
             continue
@@ -531,6 +531,8 @@ def validate_profile_data(
             _error(errors, f"{package} vendor baseline version differs from the reviewed v1.6.1 source")
         if item.get("fixed_stable_branch_version") != fixed_version or item.get("fixed_stable_branch_commit") != fix_commit:
             _error(errors, f"{package} stable branch fix reference/version drifted")
+        if item.get("fixed_current_main_version") != main_version or item.get("fixed_current_main_commit") != main_commit:
+            _error(errors, f"{package} current-main fixed source version/commit drifted")
         if item.get("source_assessment") != "affected_source_package_revision":
             _error(errors, f"{package} source revision must remain recorded in the affected range")
         if item.get("vendor_public_source_has_specific_backport") is not False:
