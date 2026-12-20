@@ -1,0 +1,346 @@
+#!/usr/bin/env python3
+"""Validate the network-appliance qualification profile and receipt binding.
+
+This is a static contract validator. It does not inspect or authorize hardware,
+execute network tests, verify signatures, or promote maturity/deployment status.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from jsonschema import Draft202012Validator, FormatChecker
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PROFILE_PATH = ROOT / "profiles/network-appliance-bpi-r4-pro-8x-v1.json"
+PROFILE_SCHEMA_PATH = ROOT / "schemas/network-appliance-qualification-profile-v1.schema.json"
+RECEIPT_SCHEMA_PATH = ROOT / "schemas/community-hardware-test-receipt-v1.schema.json"
+
+REQUIRED_TEST_IDS = frozenset({
+    "identity-board-revision",
+    "identity-image-firmware",
+    "boot-chain-inventory",
+    "secure-boot-invalid-image",
+    "boot-anti-rollback",
+    "boot-interrupted-update-recovery",
+    "switch-port-pair-matrix",
+    "switch-tagged-vlan-host-arp",
+    "switch-vlan-tag-preservation",
+    "switch-vlan-isolation",
+    "switch-dsa-firmware-regression",
+    "routing-ipv4-ipv6-policy",
+    "routing-conntrack-stress",
+    "wan-failover-and-blackhole",
+    "local-first-continuity",
+    "performance-packet-size-sweep",
+    "performance-tail-latency-under-load",
+    "performance-thermal-soak",
+    "performance-energy-per-delivered-byte",
+})
+REQUIRED_PHYSICAL_TEST_IDS = frozenset({
+    "identity-board-revision",
+    "identity-image-firmware",
+    "boot-chain-inventory",
+    "secure-boot-invalid-image",
+    "boot-anti-rollback",
+    "boot-interrupted-update-recovery",
+    "switch-port-pair-matrix",
+    "switch-tagged-vlan-host-arp",
+    "switch-vlan-tag-preservation",
+    "switch-vlan-isolation",
+    "switch-dsa-firmware-regression",
+    "routing-ipv4-ipv6-policy",
+    "routing-conntrack-stress",
+    "wan-failover-and-blackhole",
+    "local-first-continuity",
+    "performance-packet-size-sweep",
+    "performance-tail-latency-under-load",
+    "performance-thermal-soak",
+    "performance-energy-per-delivered-byte",
+})
+REQUIRED_PORT_GROUPS = {
+    "10g_combo_pairs": (2, True),
+    "2_5g_lan": (4, False),
+    "1g_rj45_lan": (1, False),
+    "1g_fpc_lan": (1, False),
+}
+REQUIRED_SUITE_IDS = frozenset({
+    "identity-source",
+    "boot-and-lifecycle",
+    "switching-vlan",
+    "routing-security",
+    "performance-energy",
+})
+REQUIRED_RECEIPT_DEFS = {
+    "subject": {
+        "portfolio_item_id",
+        "manufacturer",
+        "model",
+        "hardware_revision",
+        "unit_ref",
+        "unit_identity_method",
+        "firmware_components",
+        "source_manifest_digest",
+    },
+    "campaign": {
+        "campaign_id",
+        "suite_id",
+        "suite_version",
+        "suite_source_revision",
+        "suite_sha256",
+        "runner_source_revision",
+        "runner_sha256",
+        "profile_id",
+        "diagnostic_output_format",
+        "diagnostic_format_revision",
+        "parameters_sha256",
+    },
+    "environment": {
+        "execution_mode",
+        "host_os",
+        "kernel_or_runtime",
+        "architecture",
+        "deployment_lock_sha256",
+        "network_isolated",
+        "operator_ref",
+        "location_class",
+        "instrumentation",
+        "conditions",
+    },
+    "test_result": {
+        "test_id",
+        "test_version",
+        "status",
+        "expected",
+        "observed_summary",
+        "measurements",
+        "evidence_refs",
+    },
+    "artifact": {
+        "digest_sha256",
+        "media_type",
+        "purpose",
+        "visibility",
+        "redaction_state",
+    },
+}
+
+
+class DuplicateJSONKeyError(ValueError):
+    """Raised when a JSON object contains a duplicate key."""
+
+
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise DuplicateJSONKeyError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def strict_json_loads(source: str) -> Any:
+    return json.loads(source, object_pairs_hook=_unique_object)
+
+
+def load_json(path: Path) -> Any:
+    return strict_json_loads(path.read_text(encoding="utf-8"))
+
+
+def _error(errors: list[str], message: str) -> None:
+    errors.append(message)
+
+
+def _validate_receipt_binding(
+    profile: dict[str, Any],
+    receipt_schema: dict[str, Any],
+    errors: list[str],
+) -> None:
+    contract = profile["receipt_contract"]
+    if contract["schema_version"] != receipt_schema.get("properties", {}).get(
+        "schema_version", {}
+    ).get("const"):
+        _error(errors, "receipt_contract.schema_version does not match the generic receipt schema")
+
+    subject_id = profile["portfolio_item_id"]
+    if contract["required_subject_portfolio_item_id"] != subject_id:
+        _error(errors, "receipt subject portfolio ID must exactly match portfolio_item_id")
+
+    profile_id = profile["profile_id"]
+    if contract["required_campaign_profile_id"] != profile_id:
+        _error(errors, "receipt campaign profile ID must exactly match profile_id")
+
+    defs = receipt_schema.get("$defs", {})
+    for name, required_fields in REQUIRED_RECEIPT_DEFS.items():
+        section = defs.get(name)
+        if not isinstance(section, dict):
+            _error(errors, f"generic receipt schema is missing $defs.{name}")
+            continue
+        actual = set(section.get("required", []))
+        missing = sorted(required_fields - actual)
+        if missing:
+            _error(errors, f"generic receipt $defs.{name} is missing required fields: {', '.join(missing)}")
+
+    receipt_required = set(receipt_schema.get("required", []))
+    for top_level in (
+        "subject", "campaign", "environment", "results",
+        "overall_disposition", "evidence_class", "limitations",
+        "evidence_artifacts", "review_refs",
+        "deployment_authorization", "maturity_promotion",
+    ):
+        if top_level not in receipt_required:
+            _error(errors, f"generic receipt schema no longer requires {top_level}")
+
+
+def validate_profile_data(
+    profile: dict[str, Any],
+    profile_schema: dict[str, Any],
+    receipt_schema: dict[str, Any],
+) -> list[str]:
+    errors: list[str] = []
+
+    try:
+        Draft202012Validator.check_schema(profile_schema)
+    except Exception as exc:
+        return [f"profile schema is invalid: {type(exc).__name__}"]
+
+    validator = Draft202012Validator(profile_schema, format_checker=FormatChecker())
+    for problem in sorted(validator.iter_errors(profile), key=lambda item: list(item.absolute_path)):
+        where = ".".join(str(part) for part in problem.absolute_path) or "$"
+        _error(errors, f"{where}: {problem.message}")
+
+    if not isinstance(profile, dict):
+        return errors
+
+    _validate_receipt_binding(profile, receipt_schema, errors)
+
+    suites = profile.get("suites", [])
+    suite_ids = [item.get("suite_id") for item in suites if isinstance(item, dict)]
+    if len(suite_ids) != len(set(suite_ids)):
+        _error(errors, "suite IDs must be unique")
+    if set(suite_ids) != REQUIRED_SUITE_IDS:
+        _error(errors, "suite ID set differs from the preregistered five-suite contract")
+
+    tests = [
+        test
+        for suite in suites if isinstance(suite, dict)
+        for test in suite.get("tests", []) if isinstance(test, dict)
+    ]
+    test_ids = [item.get("test_id") for item in tests]
+    if len(test_ids) != len(set(test_ids)):
+        _error(errors, "test IDs must be globally unique")
+    if set(test_ids) != REQUIRED_TEST_IDS:
+        missing = sorted(REQUIRED_TEST_IDS - set(test_ids))
+        extra = sorted(set(test_ids) - REQUIRED_TEST_IDS)
+        _error(
+            errors,
+            f"test ID set differs from the preregistered contract (missing={missing}, extra={extra})",
+        )
+
+    execution_by_id = {item.get("test_id"): item.get("execution") for item in tests}
+    for test_id in REQUIRED_PHYSICAL_TEST_IDS:
+        if execution_by_id.get(test_id) not in {
+            "physical_required",
+            "physical_recoverable_unit",
+        }:
+            _error(errors, f"{test_id} must remain a physical test")
+
+    ports = profile.get("subject", {}).get("ports", [])
+    observed_ports = {
+        item.get("port_group"): (item.get("count"), item.get("shared_resource"))
+        for item in ports if isinstance(item, dict)
+    }
+    for group, expected in REQUIRED_PORT_GROUPS.items():
+        if observed_ports.get(group) != expected:
+            _error(errors, f"port group {group} must remain {expected}")
+
+    combo = next(
+        (item for item in ports if isinstance(item, dict) and item.get("port_group") == "10g_combo_pairs"),
+        None,
+    )
+    if combo and not any("mutually exclusive" in str(value).lower() for value in [combo.get("notes", "")]):
+        _error(errors, "10G combo-pair exclusivity must be explicit")
+
+    fpc = next(
+        (item for item in ports if isinstance(item, dict) and item.get("port_group") == "1g_fpc_lan"),
+        None,
+    )
+    if fpc and "not a standard RJ45 port" not in fpc.get("notes", ""):
+        _error(errors, "1G FPC interface must not be represented as a standard RJ45 port")
+
+    expected_rates = {
+        (speed, frame)
+        for speed in ("10GbE", "2.5GbE", "1GbE")
+        for frame in (64, 1518, 1522, 1526)
+    }
+    actual_rates: set[tuple[str, int]] = set()
+    for item in profile.get("line_rate_reference", []):
+        speed = item["link_speed"]
+        frame = item["frame_size_bytes"]
+        key = (speed, frame)
+        if key in actual_rates:
+            _error(errors, f"duplicate line-rate reference: {key}")
+        actual_rates.add(key)
+        gbps = {"10GbE": 10.0, "2.5GbE": 2.5, "1GbE": 1.0}[speed]
+        on_wire = frame + 20
+        expected_pps = round(gbps * 1_000_000_000 / (on_wire * 8))
+        if item["on_wire_bytes"] != on_wire:
+            _error(errors, f"line-rate {key} has incorrect on_wire_bytes")
+        if item["theoretical_pps"] != expected_pps:
+            _error(errors, f"line-rate {key} has incorrect theoretical_pps")
+
+    if actual_rates != expected_rates:
+        _error(errors, "line-rate table must cover all 12 speed/frame combinations exactly")
+
+    test_by_id = {item.get("test_id"): item for item in tests}
+    arp_test = test_by_id.get("switch-tagged-vlan-host-arp", {})
+    if not any("SVI" in str(item) or "router" in str(item).lower() for item in arp_test.get("negative_controls", [])):
+        _error(errors, "same-VLAN ARP test must retain the router-SVI false-positive control")
+
+    tag_test = test_by_id.get("switch-vlan-tag-preservation", {})
+    if not any("QinQ" in str(item) for item in tag_test.get("negative_controls", [])):
+        _error(errors, "VLAN tag test must retain the QinQ tag-loss negative control")
+
+    if profile.get("status") != "draft_not_qualified":
+        _error(errors, "candidate profile must remain draft_not_qualified until physical gates are evidenced")
+    if profile.get("subject", {}).get("physical_identity_state") != "vendor_documented_only":
+        _error(errors, "uninspected candidate must remain vendor_documented_only")
+    if not any("not secure-boot qualified" in item.lower() for item in profile.get("non_claims", [])):
+        _error(errors, "profile must explicitly disclaim secure-boot qualification")
+    if not any("not deployment-authorized" in item.lower() for item in profile.get("non_claims", [])):
+        _error(errors, "profile must explicitly disclaim deployment authorization")
+
+    return errors
+
+
+def main() -> int:
+    try:
+        profile = load_json(PROFILE_PATH)
+        profile_schema = load_json(PROFILE_SCHEMA_PATH)
+        receipt_schema = load_json(RECEIPT_SCHEMA_PATH)
+    except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
+        print(f"ERROR: could not load profile contracts ({type(exc).__name__})")
+        return 2
+
+    errors = validate_profile_data(profile, profile_schema, receipt_schema)
+    if errors:
+        for message in errors:
+            print(f"ERROR: {message}")
+        return 1
+
+    suite_count = len(profile["suites"])
+    test_count = sum(len(item["tests"]) for item in profile["suites"])
+    print(
+        "PASS: "
+        f"{profile['profile_id']} | {suite_count} suites | {test_count} tests | "
+        f"{len(profile['line_rate_reference'])} line-rate references | "
+        "generic receipt binding valid | physical claims remain unqualified"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
