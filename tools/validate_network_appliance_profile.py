@@ -6,6 +6,7 @@ execute network tests, verify signatures, or promote maturity/deployment status.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -437,16 +438,172 @@ def validate_profile_data(
     return errors
 
 
-def main() -> int:
+
+def validate_receipt_data(
+    receipt: dict[str, Any],
+    receipt_schema: dict[str, Any],
+    profile: dict[str, Any],
+) -> list[str]:
+    """Validate a generic hardware receipt against this profile's declared suite."""
+    errors: list[str] = []
+    try:
+        Draft202012Validator.check_schema(receipt_schema)
+    except Exception as exc:
+        return [f"generic receipt schema is invalid: {type(exc).__name__}"]
+
+    validator = Draft202012Validator(receipt_schema, format_checker=FormatChecker())
+    for problem in sorted(
+        validator.iter_errors(receipt),
+        key=lambda item: tuple(str(part) for part in item.absolute_path),
+    ):
+        where = ".".join(str(part) for part in problem.absolute_path) or "$"
+        _error(errors, f"receipt {where}: {problem.message}")
+
+    if not isinstance(receipt, dict):
+        return errors
+
+    subject = receipt.get("subject", {})
+    campaign = receipt.get("campaign", {})
+    environment = receipt.get("environment", {})
+    results = receipt.get("results", [])
+    artifacts = receipt.get("evidence_artifacts", [])
+    if not isinstance(subject, dict) or not isinstance(campaign, dict) or not isinstance(environment, dict):
+        _error(errors, "receipt subject, campaign and environment must be objects")
+        return errors
+    if not isinstance(results, list) or not isinstance(artifacts, list):
+        _error(errors, "receipt results and evidence_artifacts must be arrays")
+        return errors
+
+    if subject.get("portfolio_item_id") != profile.get("portfolio_item_id"):
+        _error(errors, "receipt subject.portfolio_item_id does not match the profile")
+    if subject.get("manufacturer") != profile.get("subject", {}).get("manufacturer"):
+        _error(errors, "receipt subject.manufacturer does not match the profile")
+    if subject.get("model") != profile.get("subject", {}).get("model"):
+        _error(errors, "receipt subject.model does not match the profile")
+    if campaign.get("profile_id") != profile.get("profile_id"):
+        _error(errors, "receipt campaign.profile_id does not match the profile")
+
+    suite_map = {
+        suite.get("suite_id"): suite
+        for suite in profile.get("suites", [])
+        if isinstance(suite, dict) and isinstance(suite.get("suite_id"), str)
+    }
+    suite_id = campaign.get("suite_id")
+    suite = suite_map.get(suite_id)
+    if suite is None:
+        _error(errors, "receipt campaign.suite_id is not declared by the profile")
+        declared_test_ids: set[str] = set()
+    else:
+        declared_test_ids = {
+            test.get("test_id")
+            for test in suite.get("tests", [])
+            if isinstance(test, dict) and isinstance(test.get("test_id"), str)
+        }
+
+    result_ids = [
+        item.get("test_id")
+        for item in results
+        if isinstance(item, dict) and isinstance(item.get("test_id"), str)
+    ]
+    if len(result_ids) != len(set(result_ids)):
+        _error(errors, "receipt result test IDs must be unique")
+    undeclared = sorted(set(result_ids) - declared_test_ids)
+    if undeclared:
+        _error(errors, f"receipt contains test IDs outside the selected suite: {undeclared}")
+
+    execution_mode = environment.get("execution_mode")
+    physical_modes = {"physical_bench", "field_observation", "independent_lab"}
+    synthetic_modes = {"static", "unit_test", "vm_simulated"}
+    physical_passes = [
+        item
+        for item in results
+        if isinstance(item, dict)
+        and item.get("test_id") in REQUIRED_PHYSICAL_TEST_IDS
+        and item.get("status") == "pass"
+    ]
+
+    if physical_passes and execution_mode in synthetic_modes:
+        _error(errors, "synthetic/static/unit-test environment cannot pass a physical-only test")
+    if physical_passes and execution_mode not in physical_modes:
+        _error(errors, "physical-only test pass requires physical_bench, field_observation or independent_lab")
+    if physical_passes:
+        if environment.get("network_isolated") is not True:
+            _error(errors, "physical test pass requires an isolated qualification network")
+        if subject.get("unit_identity_method") in {"synthetic_fixture", "unknown", None}:
+            _error(errors, "physical test pass requires a non-synthetic unit identity method")
+        if str(subject.get("hardware_revision", "")).lower() in {"", "unknown", "unknown_until_physical_inspection"}:
+            _error(errors, "physical test pass requires an observed hardware revision")
+        if subject.get("source_manifest_digest") is None:
+            _error(errors, "physical test pass requires a source manifest digest")
+        if campaign.get("suite_source_revision") is None or campaign.get("runner_source_revision") is None:
+            _error(errors, "physical test pass requires exact suite and runner source revisions")
+        if receipt.get("evidence_class") not in {
+            "bench_measured", "field_observed", "independently_reviewed_qualified"
+        }:
+            _error(errors, "physical test pass requires a physical evidence class")
+        if not environment.get("instrumentation"):
+            _error(errors, "physical test pass requires identified instrumentation")
+
+    expected_components = REQUIRED_COMPONENT_IDS
+    firmware_components = subject.get("firmware_components", [])
+    component_ids = [
+        item.get("component")
+        for item in firmware_components
+        if isinstance(item, dict) and isinstance(item.get("component"), str)
+    ] if isinstance(firmware_components, list) else []
+    if physical_passes and set(component_ids) != expected_components:
+        missing = sorted(expected_components - set(component_ids))
+        extra = sorted(set(component_ids) - expected_components)
+        _error(errors, f"physical receipt firmware inventory does not match profile (missing={missing}, extra={extra})")
+
+    artifact_digests = {
+        item.get("digest_sha256")
+        for item in artifacts
+        if isinstance(item, dict) and isinstance(item.get("digest_sha256"), str)
+    }
+    for result in results:
+        if not isinstance(result, dict) or result.get("status") != "pass":
+            continue
+        refs = result.get("evidence_refs", [])
+        if not refs:
+            _error(errors, f"passing test {result.get('test_id')} has no evidence_refs")
+        elif not set(refs).issubset(artifact_digests):
+            _error(errors, f"passing test {result.get('test_id')} references evidence absent from evidence_artifacts")
+
+    if receipt.get("overall_disposition") == "pass":
+        if not declared_test_ids or set(result_ids) != declared_test_ids:
+            _error(errors, "overall pass requires an explicit result for every test in the selected suite")
+        if any(item.get("status") != "pass" for item in results if isinstance(item, dict)):
+            _error(errors, "overall pass cannot include failed, skipped, not_run or indeterminate tests")
+
+    if receipt.get("deployment_authorization") != "not_conveyed":
+        _error(errors, "hardware receipt must never convey deployment authorization")
+    if receipt.get("maturity_promotion") != "none":
+        _error(errors, "hardware receipt must never promote hardware maturity")
+
+    return errors
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--receipt",
+        type=Path,
+        help="Optional generic hardware receipt to validate against the profile.",
+    )
+    args = parser.parse_args(argv)
+
     try:
         profile = load_json(PROFILE_PATH)
         profile_schema = load_json(PROFILE_SCHEMA_PATH)
         receipt_schema = load_json(RECEIPT_SCHEMA_PATH)
+        receipt = load_json(args.receipt) if args.receipt else None
     except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError) as exc:
-        print(f"ERROR: could not load profile contracts ({type(exc).__name__})")
+        print(f"ERROR: could not load profile or receipt contracts ({type(exc).__name__})")
         return 2
 
     errors = validate_profile_data(profile, profile_schema, receipt_schema)
+    if args.receipt and receipt is not None:
+        errors.extend(validate_receipt_data(receipt, receipt_schema, profile))
     if errors:
         for message in errors:
             print(f"ERROR: {message}")
@@ -457,8 +614,10 @@ def main() -> int:
     print(
         "PASS: "
         f"{profile['profile_id']} | {suite_count} suites | {test_count} tests | "
+        f"{len(profile['trust_inventory'])} component records | "
         f"{len(profile['line_rate_reference'])} line-rate references | "
-        "generic receipt binding valid | physical claims remain unqualified"
+        + ("profile-bound receipt valid" if args.receipt else "generic receipt binding valid")
+        + " | physical claims remain unqualified"
     )
     return 0
 
