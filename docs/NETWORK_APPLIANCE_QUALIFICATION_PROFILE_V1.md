@@ -201,6 +201,29 @@ Luminous should not claim to beat an enterprise ASIC firewall on raw inspected t
 
 The novel competitive metric is not a single score: publish a Pareto frontier with axes for throughput, p99/p99.9 latency, loss, watts/joules per delivered GB, recovery time, policy conformance, evidence completeness, component coverage and repairability. A throughput gain cannot compensate for a VLAN leak, false update acceptance or unrecoverable device.
 
+### Multi-oracle assurance: no single source of truth
+
+Use independent evidence sources with different epistemic ceilings. Do not combine them by majority vote and do not let one oracle promote another:
+
+| Oracle | Candidate tooling | What it can establish | What it cannot establish |
+|---|---|---|---|
+| Static configuration model | Batfish/PyBatfish | Reachability, ACL/filter behavior, route/policy changes and modeled failure scenarios for supported configurations | Actual ASIC/DSA/PHY behavior or a device not represented by the parser/model |
+| Emulated topology | Containerlab + FRR + Linux namespaces/netem | Repeatable control-plane, protocol, route convergence and seeded-failure behavior | Physical forwarding, RF, power, thermal, secure boot or exact switch silicon |
+| Runtime read-only observation | SuzieQ, gNMI Get/Subscribe, vendor read-only APIs | Observed interfaces, routes, neighbor state, counters, config and telemetry where an exact adapter supports them | Independent wire behavior, complete inventory by itself, or mutation authority |
+| Standardized management state | gNMI/gNOI/gRIBI where supported | Capability discovery and operational state; operation-specific management evidence | Realized packet behavior from an RPC acknowledgement; mutation without separate authorization |
+| Physical wire witness | Traffic generator + TAP/mirror + witness hosts | Actual sampled frame delivery, VLAN tags, loss, throughput, latency and failover on the exact physical path | All possible flows or universal zero-risk guarantees |
+| Component assurance verifier | TPM2/RATS/EAT path where implemented | Fresh device-bound measurements and appraisal for components actually measured | Integrity of omitted switch/PHY/radio/offload/recovery components |
+
+**Composition rule:** static model → emulated experiment → runtime read-only observation → physical witness → independent appraisal, as applicable to the claim. This is a set of distinct evidence edges, not a required linear pipeline for every task. A static model may be run before a hardware candidate exists; physical tests may challenge the model; an independent verifier assesses component measurements. A disagreement, unenumerated dependency, stale observation or unsupported parser state produces an indeterminate result, not a vote.
+
+For BPI-R4 Pro 8X specifically:
+- Batfish is a candidate only for configuration dialects it demonstrably parses. Do not assume it parses OpenWrt UCI, MediaTek DSA state or MxL ASIC tables.
+- Containerlab/FRR is an emulated control-plane oracle, not a BPI board simulator.
+- SuzieQ supports multiple vendor NOS and Linux, but this profile does not claim BPI-R4 Pro 8X/OpenWrt adapter support until tested.
+- OpenConfig gNMI/gNOI/gRIBI are conditional on device capability. gNMI Set and gRIBI are not read-only observation operations and require separate authority.
+
+The machine-readable assurance-oracle inventory binds each candidate oracle to its evidence class, prerequisites, limitations and forbidden claim promotions.
+
 ### Statistical confidence and repeatability
 
 The proposed false-accept/false-reject gates are empirical campaign targets, not security guarantees. For zero observed events in (n) independent Bernoulli trials, the exact one-sided 95% upper confidence bound is:
