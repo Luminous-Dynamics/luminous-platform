@@ -1020,8 +1020,10 @@ mod tests {
 
     #[test]
     fn independent_failure_domains_use_different_loss_streams() {
-        let first = path("a", 10_000, 20_000_000, "wan-a");
-        let second = path("b", 10_000, 20_000_000, "wan-b");
+        let mut first = path("a", 10_000, 20_000_000, "wan-a");
+        let mut second = path("b", 10_000, 20_000_000, "wan-b");
+        first.loss_ppm = 500_000;
+        second.loss_ppm = 500_000;
         let disagreements = (0..1_000)
             .filter(|segment| {
                 is_lost(trace().deterministic_seed, *segment, &first)
@@ -1106,7 +1108,9 @@ mod tests {
 
     #[test]
     fn lost_gap_keeps_later_segments_out_of_useful_delivery_until_timeout() {
-        let path = path("one-path", 10_000, 100_000_000, "one-domain");
+        let mut path = path("one-path", 10_000, 100_000_000, "one-domain");
+        // The helper defaults to zero loss; explicitly configure this fault case.
+        path.loss_ppm = 100_000;
         let seed = (0..10_000)
             .find(|seed| {
                 is_lost(*seed, 0, &path) && (1..4).all(|segment| !is_lost(*seed, segment, &path))
