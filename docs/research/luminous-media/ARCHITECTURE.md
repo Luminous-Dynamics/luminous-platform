@@ -256,3 +256,21 @@ HDMI 2.2 is a forward-looking interface option, not an MVP requirement. Its 96 G
 8. Start the device and display qualification programme independently.
 
 **Release principle:** a smaller truthful system is better than a universal-looking demo that invents catalog access, entitlement, progress, or playback success.
+
+
+## 15. Current implementation seed
+
+The first executable prototype is being developed at apps/luminous-media/ in the public Luminous Platform repository because the connected GitHub workflow can create branches and files but does not expose repository creation. This is a temporary reviewable location; once a dedicated repository can be established, the app directory should be extracted without moving the existing Mycelix journalism or music domains into it.
+
+The prototype currently contains:
+- a Rust workspace with a dependency-light luminous-media-core crate;
+- a deterministic lexical catalog-search baseline and six synthetic works;
+- explicit provider capability, availability, freshness and market types;
+- a handoff-admission function that blocks unknown/unsupported capabilities, stale/unknown offers, wrong markets, provider mismatches, missing links, non-HTTPS URLs, userinfo and non-allow-listed hosts;
+- a Leptos 0.8.23 browser UI with local search and a browser-local watchlist;
+- an explicit display of unknown provider availability because no live integrations are connected;
+- a Nix development shell, Rust 1.96.0 toolchain declaration, Trunk configuration, benchmark protocol and local-first authority decision.
+
+The current UI is a development prototype, not a provider-connected product. The Rust unit suite is authored but has not been compiled or run in this environment because a Rust toolchain is not installed here. No runner result is inferred. Exact branch files should be compiled using the pinned toolchain before the prototype is described as build-verified.
+
+Current standards and provider evidence is maintained in CURRENT_STANDARDS_AND_PROVIDER_LANDSCAPE_2026-12.md. That note distinguishes the September 2026 HbbTV 2.0.5 ETSI publication, DVB-I A177r8 as a June 2026 draft alongside the older published ETSI version, ATSC A/300:2026, and HDMI 2.2/LIP.
