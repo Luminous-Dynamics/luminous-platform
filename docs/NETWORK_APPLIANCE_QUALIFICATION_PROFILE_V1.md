@@ -337,9 +337,15 @@ The adversarial suite covers mismatched profile/suite/test IDs, synthetic-to-phy
 - **Mycelix:** privacy-safe provenance/witness layer only; secrets and sensitive customer topology stay out of shared public storage.
 - **Luminous Edge:** composition and deployment profile; composition does not promote imported hardware maturity.
 
+## 7.0.1 Current upstream development snapshot
+
+Alongside the released upstream baseline and the vendor distribution, the profile pins a third reference: OpenWrt main at `cd4969f6e6867d1fe743af8c5cae6cf124bec559` (reviewed 2026-12-20). The exact commit has BPI-R4 Pro 8X/4E target image declarations in `filogic.mk`, U-Boot build targets for eMMC/SD/SPI-NAND, device upgrade dispatch and board network setup. It also carries the MxL862xx driver patch set in current 6.18 backport/pending directories, including three entries still labelled `DO NOT SUBMIT`.
+
+This makes the current development tree a more useful upstreaming target than freezing indefinitely on the vendor 25.12.6 snapshot. It does **not** prove that the source builds cleanly for the exact 8X configuration, that the image flashes/boots, that switch/PHY paths work, or that all MxL patches are accepted mainline Linux. The current-main MxL series count is intentionally not asserted here. The same physical qualification suite must be run against the exact built image.
+
 ## 7.1 Vendor software baseline and product-behavior qualification
 
-The profile distinguishes three software positions: upstream OpenWrt 25.12.6, BpiRouterOS 1.6.1 (vendor distribution), and the proposed Luminous product profile. The vendor release is pinned to its public source revision, release/feed lock and 8X board patch inventory. Its MxL driver stack contains 41 patches, three retaining upstream `DO-NOT-SUBMIT` labels. Its proprietary UI/APID is separately licensed; the public source path builds without it but omits the equivalent Web/APID functionality. The source checkout fetches upstream trees/feeds and Go dependencies over the network, does not claim byte-identical output, and does not include the original firmware-input lock itself.
+The profile distinguishes three software positions: released OpenWrt 25.12.6, current OpenWrt main snapshot, BpiRouterOS 1.6.1 (vendor distribution), and the proposed Luminous product profile. The vendor release is pinned to its public source revision, release/feed lock and 8X board patch inventory. Its MxL driver stack contains 41 patches, three retaining upstream `DO-NOT-SUBMIT` labels. Its proprietary UI/APID is separately licensed; the public source path builds without it but omits the equivalent Web/APID functionality. The source checkout fetches upstream trees/feeds and Go dependencies over the network, does not claim byte-identical output, and does not include the original firmware-input lock itself.
 
 Four qualification tests separate software provenance from physical device behavior:
 - `software-baseline-provenance` is static/software-only. It audits source, release/feed, patch/config, binary, licence and toolchain closure; it cannot count as a physical test.
