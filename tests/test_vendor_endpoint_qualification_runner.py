@@ -84,6 +84,41 @@ class QualificationRunnerContractTests(unittest.TestCase):
             self.assertEqual(rc, 2)
             self.assertEqual(target.read_text(encoding="utf-8"), "preserve me")
 
+    def test_worker_discovers_tests_without_package_init(self) -> None:
+        # The repository intentionally has no tests/__init__.py. Discovery with
+        # top_level_dir="." made all isolated test workers fail before running.
+        with tempfile.TemporaryDirectory() as root_directory:
+            root = Path(root_directory)
+            test_dir = root / "tests"
+            test_dir.mkdir()
+            (test_dir / "test_vendor_endpoint_qualification_runner.py").write_text(
+                "import unittest\\n"
+                "class WorkerDiscoveryTests(unittest.TestCase):\\n"
+                "    def test_discovery_runs(self):\\n"
+                "        self.assertTrue(True)\\n",
+                encoding="utf-8",
+            )
+            with tempfile.TemporaryDirectory(
+                prefix="vendor-endpoint-qualification-"
+            ) as summary_directory:
+                summary_path = Path(summary_directory) / "summary.json"
+                old_cwd = Path.cwd()
+                old_sys_path = list(sys.path)
+                try:
+                    with patch.object(qualification, "ROOT", root):
+                        rc = qualification._run_test_worker(
+                            "test_vendor_endpoint_qualification_runner.py",
+                            summary_path,
+                        )
+                    self.assertEqual(rc, 0)
+                    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+                    self.assertEqual(summary["state"], "passed")
+                    self.assertEqual(summary["tests_run"], 1)
+                    self.assertEqual(summary["discovery_errors"], 0)
+                finally:
+                    os.chdir(old_cwd)
+                    sys.path[:] = old_sys_path
+
     def test_child_execution_budget_leaves_workflow_headroom(self) -> None:
         worst_case = (
             len(qualification.VALIDATORS) * qualification.VALIDATOR_TIMEOUT_SECONDS
