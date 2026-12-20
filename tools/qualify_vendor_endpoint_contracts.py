@@ -215,7 +215,7 @@ def input_manifest_unchanged(
     expected_hashes: Mapping[str, str | None],
 ) -> bool:
     """Fence tracked inputs at subprocess boundaries, not only at finalization."""
-    return input_hashes(root) == dict(expected_hashes)
+    return input_hashes(root, tuple(expected_hashes)) == dict(expected_hashes)
 
 
 def safe_report_destination(
