@@ -965,5 +965,167 @@
       "include_isolation_positive_controls": true,
       "caveat": "Zero observed unauthorized frames must be paired with the total offered negative-control frames, observation path and capture integrity."
     }
+  },
+  "assurance_mapping": {
+    "schema_version": "luminous.network-appliance-assurance-mapping.v0.1",
+    "xap_control_matrix_uri": "https://github.com/Luminous-Dynamics/luminous-platform/blob/research/osi-cross-layer-assurance-v0-1/docs/security/osi-xap-control-matrix.v0.1.json",
+    "xap_assurance_graph_uri": "https://github.com/Luminous-Dynamics/luminous-platform/blob/research/osi-cross-layer-assurance-v0-1/docs/security/osi-xap-assurance-graph.v0.1.json",
+    "deployment_profile": {
+      "profile_id": "luminous-l2l3-deployment-profile",
+      "version": "0.1",
+      "schema_uri": "https://github.com/Luminous-Dynamics/luminous-platform/blob/research/osi-cross-layer-assurance-v0-1/docs/security/l2l3-deployment-profile.schema.v0.1.json",
+      "empty_template_uri": "https://github.com/Luminous-Dynamics/luminous-platform/blob/research/osi-cross-layer-assurance-v0-1/docs/security/l2l3-deployment-profile.template.v0.1.json",
+      "owner_issue": "https://github.com/Luminous-Dynamics/luminous-platform/issues/499",
+      "responsibility": "Site-wide exact interfaces, devices, zones, routes, tunnels, namespaces, IPv4/IPv6, DNS resolver paths, enforcement points, management/control/end-user plane separation, completeness and unknown sets."
+    },
+    "xap_owner_issue": "https://github.com/Luminous-Dynamics/luminous-platform/issues/497",
+    "controls": [
+      {
+        "control_id": "L1-BOOT-001",
+        "osi_layer": 1,
+        "topic": "Measured boot and hardware-root appraisal",
+        "profile_scope": "partial_device_evidence",
+        "test_ids": [
+          "boot-chain-inventory",
+          "secure-boot-invalid-image",
+          "boot-anti-rollback",
+          "boot-interrupted-update-recovery"
+        ],
+        "uncovered": [
+          "Fresh nonce-bound hardware quote and independently replayable event log are not established for BPI-R4 Pro 8X.",
+          "Exact fuse/key provisioning and runtime measurement coverage remain unknown."
+        ],
+        "owner": "Nixward boot trust / exact device vendor"
+      },
+      {
+        "control_id": "L1-FW-002",
+        "osi_layer": 1,
+        "topic": "Firmware update provenance and rollback resistance",
+        "profile_scope": "device_component_lifecycle",
+        "test_ids": [
+          "identity-image-firmware",
+          "boot-anti-rollback",
+          "boot-interrupted-update-recovery",
+          "switch-dsa-firmware-regression"
+        ],
+        "uncovered": [
+          "Exact MxL862xx installed CAB/payload binding, anti-rollback and recovery remain untested.",
+          "Vendor-native and OS firmware paths must be qualified separately."
+        ],
+        "owner": "Platform vendor firmware lifecycle #23 plus OEM"
+      },
+      {
+        "control_id": "L1-LIFECYCLE-003",
+        "osi_layer": 1,
+        "topic": "Physical custody, tamper and repair-triggered requalification",
+        "profile_scope": "partial_identity_only",
+        "test_ids": [
+          "identity-board-revision",
+          "identity-image-firmware"
+        ],
+        "uncovered": [
+          "No tamper-evidence test or repair/replacement requalification procedure is in the current 19-test suite.",
+          "Board replacement/custody transition must invalidate old unit-bound claims."
+        ],
+        "owner": "Platform device family #349 / edge profile #300"
+      },
+      {
+        "control_id": "L2-ADMISSION-004",
+        "osi_layer": 2,
+        "topic": "Link admission and port authentication",
+        "profile_scope": "not_covered_by_device_profile",
+        "test_ids": [],
+        "uncovered": [
+          "802.1X/EAP controlled-port admission, supplicant and RADIUS lifecycle are not tested by this board profile.",
+          "Deployment owner and exact switch/AP support must be supplied by NET-OSI-001 #499."
+        ],
+        "owner": "Customer/OEM switch/AP and deployment profile #499"
+      },
+      {
+        "control_id": "L2-LINK-005",
+        "osi_layer": 2,
+        "topic": "Link confidentiality and integrity",
+        "profile_scope": "not_covered_by_device_profile",
+        "test_ids": [],
+        "uncovered": [
+          "MACsec, WPA3 and wireless association integrity are not asserted by the current wired gateway profile.",
+          "Exact hardware/firmware capabilities and negotiated link-security state are external dependencies."
+        ],
+        "owner": "Customer/OEM switch/AP and deployment profile #499"
+      },
+      {
+        "control_id": "L2-SEG-006",
+        "osi_layer": 2,
+        "topic": "Switch port, VLAN and broadcast-domain isolation",
+        "profile_scope": "device_physical_regression",
+        "test_ids": [
+          "switch-port-pair-matrix",
+          "switch-tagged-vlan-host-arp",
+          "switch-vlan-tag-preservation",
+          "switch-vlan-isolation",
+          "switch-dsa-firmware-regression"
+        ],
+        "uncovered": [
+          "Physical 8X final-commit tests are not yet run.",
+          "The profile does not inventory every site VLAN or every other switch/AP; that belongs to #499."
+        ],
+        "owner": "OEM switch/driver plus Platform device profile"
+      },
+      {
+        "control_id": "L3-EGRESS-007",
+        "osi_layer": 3,
+        "topic": "Identity-aware network reachability and egress policy",
+        "profile_scope": "partial_device_behavior",
+        "test_ids": [
+          "routing-ipv4-ipv6-policy",
+          "routing-conntrack-stress",
+          "wan-failover-and-blackhole"
+        ],
+        "uncovered": [
+          "Host/workload identity binding and Nixward enforcement are not tested here.",
+          "All alternate interfaces, tunnels, namespaces, proxies and external enforcement points must be inventoried by #499."
+        ],
+        "owner": "Nixward host/network enforcement plus deployment owners"
+      },
+      {
+        "control_id": "L3-IPV6-008",
+        "osi_layer": 3,
+        "topic": "IPv4/IPv6 policy parity and route inventory",
+        "profile_scope": "device_protocol_test_only",
+        "test_ids": [
+          "routing-ipv4-ipv6-policy",
+          "wan-failover-and-blackhole"
+        ],
+        "uncovered": [
+          "This device test cannot prove site-wide IPv6 completeness or rule out unknown tunnels/interfaces.",
+          "Deployment route inventory and complete-mediation claim remain owned by #499."
+        ],
+        "owner": "Nixward host network policy / deployment profile #499"
+      },
+      {
+        "control_id": "L3-DNS-009",
+        "osi_layer": 3,
+        "topic": "DNS resolution, resolver identity and query privacy",
+        "profile_scope": "not_covered_by_device_profile",
+        "test_ids": [],
+        "uncovered": [
+          "No DNS resolver identity, DoH/DoT validation, rebinding, plaintext fallback or resolver outage test is in the current appliance suite.",
+          "Resolver owner, allowed paths, fallback and DNSSEC policy must be declared by #499."
+        ],
+        "owner": "Deployment resolver operator / NET-OSI-001 #499"
+      }
+    ],
+    "composition_order": [
+      "exact_device_and_component_evidence",
+      "net_osi_001_deployment_scope_profile",
+      "xap_cross_layer_assurance_graph"
+    ],
+    "rules": [
+      "Device test receipts are not site-wide deployment-completeness evidence.",
+      "Deployment inventory does not prove physical switch/PHY behavior.",
+      "Every XAP control retains its source-matrix ID and original owner; this mapping does not replace the XAP matrix.",
+      "A control with no mapped device test remains explicitly external or uncovered; do not infer pass from adjacent tests.",
+      "No automatic promotion from device profile to deployment profile or XAP assurance claim."
+    ]
   }
 }
